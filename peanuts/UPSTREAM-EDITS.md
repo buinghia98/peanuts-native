@@ -4431,3 +4431,14 @@ The profile (`010013C00E930000`, 1.0.30000) from Banana Native, run on a Retroid
 | `dm/games/010013C00E930000/README.md` | 3 | a "What it needs" row for `push_desc_qcom_old off`; "Tested on Android" (with the push-descriptor runs, frame rate, memory and Fast Prepare); the Mac's geometry-shader item noted for Android; an Open item for Android | `PEANUTS begin`/`end`, `<!-- PEANUTS -->` |
 | `dm/games/010013C00E930000/game.tsv` | 2 | `zip_store .assets:.bin:.bundle:.dat:.mp4:.ress` (was with `:.metallib`): Android reads no `.metallib`; `push_desc_qcom_old off` in a new Rendering section: lighting artefacts on Qualcomm's driver before 512.800 | `# PEANUTS:` on the line above each |
 | `dm/games/010013C00E930000/shader_files.tsv` | new | written by a full `shader_split.py` run with `DM_SPLIT_FILES`: 20 RomFS files | `# PEANUTS:` on its second line (build and version) |
+
+### Mario + Rabbids Sparks of Hope: a NULL sync object in the three sync calls (2026-11-24)
+
+`nvnSyncWait`, `nvnQueueWaitSync` and `nvnQueueFenceSync` read or wrote the `NVNsync` they were given with no check. An earlier port of the game faulted in them after a battle with a NULL sync; the guest cause is not known. A sync pointer below 0x10000 now passes as a sync with nothing to wait for (`SyncWait` returns already signaled, `QueueWaitSync` returns 1, `QueueFenceSync` writes nothing), with one `[RED]` line per function (guest caller) and a counter (`nvn_sync_low_n`). A real sync takes the same path as before.
+
+| File | Hunks | Change | Marker |
+|---|---|---|---|
+| `dm/gfx/nvn/hle_nvn.c` | 4 | `sync_low` and `nvn_sync_low_n` before the sync functions; the first line of each of the three functions | `// PEANUTS begin(upstream-candidate)` / `end`, `// PEANUTS(upstream-candidate):` |
+| `dm/gfx/tests/t_nvn.c` | 1 | NULL and low-pointer sync cases beside the `nvnSyncWait` tests | `// PEANUTS(upstream-candidate):` |
+
+Tests: `t_nvn.c` (Metal, clang on a Mac) cannot be built on Windows; the NDK aarch64 clang syntax-checks it and `hle_nvn.c` clean (no error, no warning on the changed lines); the cases run on a Mac only. Upstream candidate: yes for the guard, once a device log shows whether the game reaches it.
