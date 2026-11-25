@@ -4442,3 +4442,13 @@ The profile (`010013C00E930000`, 1.0.30000) from Banana Native, run on a Retroid
 | `dm/gfx/tests/t_nvn.c` | 1 | NULL and low-pointer sync cases beside the `nvnSyncWait` tests | `// PEANUTS(upstream-candidate):` |
 
 Tests: `t_nvn.c` (Metal, clang on a Mac) cannot be built on Windows; the NDK aarch64 clang syntax-checks it and `hle_nvn.c` clean (no error, no warning on the changed lines); the cases run on a Mac only. Upstream candidate: yes for the guard, once a device log shows whether the game reaches it.
+
+### Host: a log line for refused address-region requests (2026-11-25)
+
+On the Retroid Pocket Nova two Sparks of Hope battle loads aborted in the SDK after a loop of refused `AllocateAddressRegion` requests, and nothing in the log named the refused request. The host now says so; behaviour is unchanged.
+
+| File | Hunks | Change | Marker |
+|---|---|---|---|
+| `dm/host/hle_svc.c` | 3 | thread-local `t_rgn_pending` and atomic `g_rgn_refused`; `region_ask` logs `[mem] address region refused (inferred)` (size, caller, SDK API, count) on the 1st, 10th, 100th ... refusal; `region_got` clears the flag first | `// PEANUTS:` |
+
+How the log works: the rewriter's gate at the SDK's `AllocateAddressRegion` entry runs `region_ask`, the gate at the success store runs `region_got`. A request that is still pending when the same thread asks again never reached the success store, so it was refused (Result `0x1803` no room, or `0x1003`). The log is the refused request's own size and caller. Log only: no behaviour, no gate and no `patch_nso.py` change; a refusal with no later request on that thread is not reported. Test: the real `region_ask` text compiled in a stub harness logs exactly at 1, 10, 100, 1000 refusals and not after a success (the host's own tests need clang on an Android or Apple target); the NDK aarch64 clang syntax-checks `hle_svc.c` with no error. Upstream candidate: yes (any game can hit a refused region, and the message names its caller).
