@@ -45,6 +45,8 @@ static _Atomic uint32_t g_grid_timed, g_grid_late, g_grid_presents;
 static _Atomic uint64_t g_presentation_deadline; // PEANUTS: current display metadata
 static uint64_t test_now, queue_delay, wait_delay, deadline;
 static int submit_error, hung, submitted, presented, unlocked;
+static int pushes; // PEANUTS: copy watcher entries queued (cw_push)
+static void cw_push(uint32_t id, unsigned k) { (void)id; (void)k; pushes++; }
 int nxhost_fps_limit_get(void);
 static uint64_t now_ns(void) { return test_now; }
 static int vka_hung(void) { return hung; }
@@ -79,6 +81,7 @@ static void reset(void) {
     g_grid_timed = g_grid_late = g_grid_presents = 0;
     test_now = anchor + 2000000; queue_delay = wait_delay = deadline = 0;
     submit_error = hung = submitted = presented = unlocked = 0;
+    pushes = 0; // PEANUTS: copy watcher
 }
 int main(void) {
     // The next four-refresh target is 33.75 ms after the anchor. A wait
@@ -93,6 +96,7 @@ int main(void) {
         assert(g_grid_timed == 1 && g_grid_presents == 1 && g_grid_late == 1);
     }
     reset(); exercise();
+    assert(!pushes); // PEANUTS: no copy watcher without DM_VK_PRESENT_TRACE=2
     assert(g_grid_late == 0 && deadline == 1000000000 + 4 * g_refresh_ns - g_refresh_ns / 2);
     // PEANUTS: the API timestamp is still future, but Android's 11.333 ms queue deadline has elapsed for the old target.
     reset(); g_presentation_deadline = 11333333; test_now = 1000000000 + 27000000; exercise();
