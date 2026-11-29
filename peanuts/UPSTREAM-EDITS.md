@@ -4359,7 +4359,7 @@ carry their attributes. The Mac keeps its copy-on-write clone and swap.
 ## Even frame pacing on a faster panel, opt-in (2026-11-29, from #859)
 
 On a 120 Hz panel a 60 fps frame whose copy into the swapchain image misses the compositor's latch is shown a refresh late, and the next one for a single refresh
-(Ys X: Nordics on a Retroid Pocket Nova). `DM_VK_PACE_EVEN=1` (a profile option; at a frame limit of 40 fps or more) turns on `DM_VK_PRESENT_NOCATCHUP` (the previous
+(Ys X: Nordics on a Retroid Pocket Nova). `DM_VK_PACE_EVEN=1` (a profile option; at a frame limit of 60 fps or more) turns on `DM_VK_PRESENT_NOCATCHUP` (the previous
 copy read before the queue lock, the chain of desired present times moved on from where that frame is shown), `DM_VK_PRESENT_AHEAD_MS` (the present thread returns
 later, after the present and the unlock) and `DM_FPS_LIMIT_DEPTH` (the frame limit also waits for the display). `DM_VK_PRESENT_TRACE=2` adds a copy watcher. All off by default.
 
@@ -4367,7 +4367,7 @@ later, after the present and the unlock) and `DM_FPS_LIMIT_DEPTH` (the frame lim
 |---|---|---|---|
 | `dm/gfx/vk_android/vka_present.c` | 14 | the copy watcher and its tombstones at a fence reset (`cw_*`); `pace_predict` before the queue lock, the re-chain and `vkpace_note` in the grid block, `pace_hold` after the present; `vka_pace_even_on`, `vka_pace_depth`; the trace's `pwdone`/`subat`; the panel line's `re-chained` and `pace wait` | `PEANUTS begin`/`end`, `// PEANUTS` |
 | `dm/host/hle_fpslock.c` (`fps_limit_wait`) | 1 | the `DM_FPS_LIMIT_DEPTH` wait after the limit's own, through the weak `vka_pace_depth` | `// PEANUTS` |
-| `dm/tools/tests/test_vk_present_deadline.py` | 5 | the stubs the present block now needs (`cw_push`, `g_pace`, the switches) and `even_pacing_cases` | `// PEANUTS` |
+| `dm/tools/tests/test_vk_present_deadline.py` | 6 | the stubs the present block now needs (`cw_push`, `g_pace`, the switches) and `even_pacing_cases` (60 active; 30, 40, 45 inert); `test_even_pacing_gate_and_depth_default` (`vka_pace_even_on` / `vka_pace_depth` from `vka_present.c`) | `// PEANUTS`, `# PEANUTS` |
 | `docs/env_switches.tsv`, `docs/advanced_settings.tsv` | 6, 5 | the rows of `DM_VK_PACE_EVEN`, `DM_VK_PRESENT_NOCATCHUP`, `DM_VK_PRESENT_AHEAD_MS`, `DM_VK_PRESENT_LATCH_US`, `DM_FPS_LIMIT_DEPTH`; the `DM_VK_PRESENT_TRACE=2` text | `[PEANUTS]` in the row / generated |
 | `docs/reference/frame-rate.md`, `docs/agents/symptoms.md` | 1 each | the entry and its symptom line | inside `<!-- PEANUTS begin -->` / generated |
 
