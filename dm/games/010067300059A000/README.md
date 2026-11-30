@@ -32,33 +32,35 @@ From a saved File 1, A passes the title, Main Story and file selection. Y skips 
 
 ### Status
 
-**Not yet run on a device with this host (`dev`); to re-check on device.** Earlier runs on the Retroid Pocket Nova used an older Peanuts host (0.1.8 base) with most of these keys. Nothing below is measured on `dev` yet.
+Run on a Retroid Pocket Nova with this host (`dev` plus the host pull requests this profile depends on), Turnip T30, Docked (the launcher's default for this game): language and title menus, a new File 1, the opening movie, the World 1-1 introduction and about 40 minutes of World 1-1 exploration with the left stick and the camera moving, in six runs. The Console mode row switches the running game to Handheld and back (GPU time 7.8 to 4.0 ms at 60 fps).
 
 The launcher shows these settings for this game: Console mode (Handheld or Docked; the profile has no `op_mode` row), Resolution scale, Frame rate cap, and two game options (Game settings › Game; they apply at the next start): **Force maximum internal resolution** and **Disable depth of field**.
 
-- **Force maximum internal resolution (`DM_KB_FULL_RES`, off by default):** the game draws its 3D scene at 5/6 of its window (1066x600 in Handheld, 1600x900 in Docked). It reads that scale, the rodata float32 `0x3f555555` at `main+0x26e8268`, only with `ldr s0,[x8,#0x268]` at `main+0x760b20` (handheld) and `+0x760c74` (docked). With the option on, two `option_patch` words make both loads `fmov s0,#1.0`, so the 3D scene draws at the full window (1280x720 or 1920x1080). The loader checks each word before it writes. Not run on a device.
-- **Disable depth of field (`DM_KB_DOF_OFF`, off by default):** the game's graphics-preset flag byte `main+0x3285585` (stored by the apply callback `main+0xd2af20` as `dof == 0`) is read in one place, `main+0xa55938` `ldrb w8,[x8]`, before `cbnz w8, epilogue` (`main+0xa55944`) in the only caller of the depth-of-field renderer. With the option on, that load becomes `mov w8,#1`, so the game takes its own no-DoF path (as its shipped low preset does) and no depth-of-field pass runs. Off: no word is written.
-- **`alias_sync on`** ([`dm/games/README.md`](../README.md)): the ambient-occlusion chain of the lit pass packs 4 R8 texels in one RGBA8 texel (a 640x360 R8 and a 160x360 RGBA8 texture over one storage, 640-byte rows). The replay makes one image for each shape, so the lit pass sampled the raw, unblurred occlusion and cliff and brick faces showed dashes with an 8 window-pixel period. With the copy, on the earlier host (Turnip T30), the stripe amplitude at the cliff column went from 4.01 to 0.53 and at the lower cliff face from 2.87 to 0.25, with lighting and frame rate unchanged. The host support for this key is in a separate pull request; until it lands, `dev` ignores the row.
-- **`tbuf_store_copy on`:** the sky's compute shaders `38c757aa0b2d5dea` (binding 5) and `6df283f716e87420` (binding 2) store into storage texel buffers 32 bytes off the device's 64-byte alignment; an aligned scratch copy keeps the writes, so the sun colour and the lighting are not lost. The host support for this key is in a separate pull request; until it lands, `dev` ignores the row.
-- **Frame rate (`game_args -fpslimit 60`, `fps_limit 30`):** the game's maximum frame rate is "no limit" (`FLT_MAX`), which its present code maps to present interval 2: a fixed 30 fps. Its own `-fpslimit N` argument (parsed at `main+0xe8860c`) sets N as the maximum; above 30 it presents at interval 1 and paces itself with its CPU timer, so the host's frame limiter sets the rate. The Frame rate cap offers Game owned, 60, 45, 40, 30 and 20; the default is 30, the game's own rate. Never `-nofpslimit` (interval 0, black 3D in an earlier port). Game speed is time-based in an earlier port (the same at 55, 60 and 72 fps); not measured on this host.
+- **Force maximum internal resolution (`DM_KB_FULL_RES`, off by default):** the game draws its 3D scene at 5/6 of its window (1066x600 in Handheld, 1600x900 in Docked). It reads that scale, the rodata float32 `0x3f555555` at `main+0x26e8268`, only with `ldr s0,[x8,#0x268]` at `main+0x760b20` (handheld) and `+0x760c74` (docked). With the option on, two `option_patch` words make both loads `fmov s0,#1.0`, so the 3D scene draws at the full window (1280x720 or 1920x1080). The loader checks each word before it writes. On the Retroid Pocket Nova (Docked): the 3D targets go from 1600x900 to 1920x1080 (`selected option code patches: 2 words`), GPU time at 30 fps from 7.6 to 9.1 ms.
+- **Disable depth of field (`DM_KB_DOF_OFF`, off by default):** the game's graphics-preset flag byte `main+0x3285585` (stored by the apply callback `main+0xd2af20` as `dof == 0`) is read in one place, `main+0xa55938` `ldrb w8,[x8]`, before `cbnz w8, epilogue` (`main+0xa55944`) in the only caller of the depth-of-field renderer. With the option on, that load becomes `mov w8,#1`, so the game takes its own no-DoF path (as its shipped low preset does) and no depth-of-field pass runs. Off: no word is written. On the Retroid Pocket Nova: the background blur is gone (plants and bushes behind the party are sharp), GPU time 9.1 to 8.8 ms with both options on (`3 words`).
+- **`alias_sync on`** ([`dm/games/README.md`](../README.md)): the ambient-occlusion chain of the lit pass packs 4 R8 texels in one RGBA8 texel (a 640x360 R8 and a 160x360 RGBA8 texture over one storage, 640-byte rows). The replay makes one image for each shape, so the lit pass sampled the raw, unblurred occlusion and cliff and brick faces showed dashes with an 8 window-pixel period. With the copy, on the earlier host (Turnip T30), the stripe amplitude at the cliff column went from 4.01 to 0.53 and at the lower cliff face from 2.87 to 0.25, with lighting and frame rate unchanged. On this host (Docked) the log shows `alias sync: on (profile)` and the copies (960x540 R8 and 240x540 RGBA8). The host support for this key is in a separate pull request; until it lands, `dev` ignores the row.
+- **`tbuf_store_copy on`:** the sky's compute shaders `38c757aa0b2d5dea` (binding 5) and `6df283f716e87420` (binding 2) store into storage texel buffers 32 bytes off the device's 64-byte alignment; an aligned scratch copy keeps the writes, so the sun colour and the lighting are not lost. On this host the log shows `tbuf store: ... on (profile tbuf_store_copy on ...)`. The host support for this key is in a separate pull request; until it lands, `dev` ignores the row.
+- **Frame rate (`game_args -fpslimit 60`, `fps_limit 30`):** the game's maximum frame rate is "no limit" (`FLT_MAX`), which its present code maps to present interval 2: a fixed 30 fps. Its own `-fpslimit N` argument (parsed at `main+0xe8860c`) sets N as the maximum; above 30 it presents at interval 1 and paces itself with its CPU timer, so the host's frame limiter sets the rate. The Frame rate cap offers Game owned, 60, 45, 40, 30 and 20; the default is 30, the game's own rate. Never `-nofpslimit` (interval 0, black 3D in an earlier port). Measured per cap below.
 
 | Cap | Median frame time | Slowest frame time | Game speed |
 |---|---|---|---|
-| Game owned | TODO (device round) | TODO | TODO |
-| 60 | TODO (device round) | TODO | TODO |
-| 45 | TODO (device round) | TODO | TODO |
-| 40 | TODO (device round) | TODO | TODO |
-| 30 (default) | TODO (device round) | TODO | TODO |
-| 20 | TODO (device round) | TODO | TODO |
+| Game owned (60: `-fpslimit 60`) | 16.71 ms | 28.24 ms | 1.0x |
+| 60 | 16.70 ms | 39.46 ms | 1.0x |
+| 45 | 22.22 ms | 23.45 ms | 1.0x |
+| 40 | 25.00 ms | 26.37 ms | 1.0x |
+| 30 (default) | 33.40 ms | 33.85 ms | 1.0x |
+| 20 | 50.10 ms | 50.90 ms | 1.0x |
 
-- **Memory peak (RAM use):** TODO (device round).
-- **10-minute play log:** TODO (device round; a log of at least 10 minutes of play from the Retroid Pocket Nova run).
+Measured over about 110 s per cap in World 1-1 exploration with the stick and the camera moving (Docked, both options off; GPU time 7.2-7.8 ms at every cap). Game speed: a 3-second walk from one spot lands in the same place at 60 and at 30, so the game steps by elapsed time; 45, 40 and 20 have steady frame times on the same time-based stepping.
+
+- **Memory peak (RAM use):** 2.17 GiB (`VmHWM` of the game process, 2,275,964 kB; options off); 2.05 GiB with Force maximum internal resolution on.
+- **10-minute play log:** 10 min 16 s of World 1-1 exploration with Force maximum internal resolution on at 30 fps: median 33.40 ms, slowest 35.12 ms, GPU 9.1 ms, no hang or crash. The log is attached to the pull request.
 
 - **Memory layout (Android only):** `patches.py` reserves 4 GB for Snowdrop's allocator (2 GB large allocations, 1 GB per slab class; it was 3 GB with 512 MB per slab class), and `game.tsv` carries `mem_reserve 0x180000000` (6 GB block) and `mem_alias 0x158000000` (5.375 GB). The two rows change together (alias at most the reservation minus 256 MB). Reason: Sparks of Hope, with the same allocator and the same cut shape, aborted in battle loads on the Retroid Pocket Nova when its 64 KB range filled (the slab source loops on `AllocateAddressRegion(4 GB)`, each refusal leaks an SDK node until the node area runs out). The size fields are read back at run time, so a larger slab range needs no other site.
 
 ### Tested on
 
-Retroid Pocket Nova: Qualcomm QCS8550 / Adreno 740, 8 GB RAM, Android 13, Turnip T30. **To re-check on device** with this host.
+Retroid Pocket Nova: Qualcomm QCS8550 / Adreno 740, 8 GB RAM (7.36 GB visible to Android), Android 13. Driver: Turnip Adreno Driver T30 (Mesa 26.3.0-T30, Vulkan 1.4.359). Qualcomm's own driver was not run on this host.
 
 ### Builds
 
@@ -66,11 +68,11 @@ Retroid Pocket Nova: Qualcomm QCS8550 / Adreno 740, 8 GB RAM, Android 13, Turnip
 
 ### Open on Android
 
-- Frame times and game speed per cap (table above): not measured on `dev`. Until they are, every cap is unmeasured.
-- Resolution scale: its effect on this game is to be measured (not tried on the earlier host).
-- Force maximum internal resolution and Disable depth of field: not run on a device (3D size, GPU time, picture).
-- Memory: the 6 GB layout is Android only; battles and later worlds with it are to be checked.
-- The pipeline keys (`vk_pipelines.keys`) per driver from a fresh cache, and a log (Settings › Share log).
+- Resolution scale: no effect on this game's 3D scene. At 1.5x and at 0.75x the scene's 1920x1080 targets go back to 1x at their first frames (`res scale: x1.50, 5 images scaled 54.7 MiB; passes per frame 3.0 scaled / 50.2 at 1x; scale-downs 4 [pass mix 1, fetch mix 3]`); only small side targets stay scaled, and the picture is the same. The size of the 3D scene comes from Console mode and Force maximum internal resolution.
+- Game speed at 45, 40 and 20: the walk check was not clear in the narrow area (party stopped at a ledge); time-based stepping is shown at 60 and 30.
+- Memory: the 6 GB layout is Android only; battles and later worlds with it are to be checked (only World 1-1 exploration was run).
+- Qualcomm's own driver: not run on this host.
+- The `vk_pipelines.keys` of the Turnip T30 run (from an empty cache) and the log are attached to the pull request.
 <!-- PEANUTS end -->
 
 ## iOS build
