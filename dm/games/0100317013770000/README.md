@@ -53,6 +53,9 @@ The launcher shows these settings for this game: Console mode (locked to Handhel
 | 30 (default) | TODO (device round) | TODO | TODO |
 | 20 | TODO (device round) | TODO | TODO |
 
+- **Memory peak (RAM use):** TODO (device round).
+- **10-minute play log:** TODO (device round; a log of at least 10 minutes of play from the Retroid Pocket Nova run).
+
 - **Memory layout (Android only):** `patches.py` cuts Snowdrop's ranges to 4 GB in total (2 GB large allocations, 1 GB for 512 KB pages, 1 GB for 64 KB pages; `+0x1642c8` 1 GB, `+0x1642fc` and `+0x164308` 4 GB), and `game.tsv` carries `mem_reserve 0x180000000` (6 GB block) and `mem_alias 0x158000000` (5.375 GB). Both memory rows change together: `mem_init_once` needs the alias to be at most the reservation minus 256 MB. Reason: on the Retroid Pocket Nova two battle loads aborted (`nn::diag` at `sdk+0x16ba48`) after the 512 MB 64 KB range filled; the slab source then asks `AllocateAddressRegion(4 GB)` in a loop that cannot succeed in the alias region, each refusal leaks an SDK node and the 62 MB node area runs out. The size fields, the free path and the one size getter (`+0x166da0`) derive their values at run time. On the earlier host: boot, battle entries and normal play with no battle-load abort. **iOS:** a single reservation is capped at 6 GB and 5 GB is the most proven on a phone, so this layout is not meant for iOS (the Mac/iOS values were 5 GB / 4.375 GB with the 3 GB cut).
 
 ### Tested on
