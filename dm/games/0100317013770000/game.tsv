@@ -19,11 +19,10 @@ shader_versions	v393216
 # every module main imports from
 modules	main sdk
 romfs_marker	moria/sdf/nx/data/sdf_A_0000.sdfdata
-zip_store	.sdfdata:.sdftoc:.metallib
+zip_store	.sdfdata:.sdftoc
 
 # ---- Memory ----
-# 5 GB guest layout: Snowdrop commits pages within a 3 GB address region (patches.py), beside the SDK's 62 MB node area (sdk_patches.py) and a 10 MB C-library heap.
-# PEANUTS: Android layout: 6 GB guest block, 5.375 GB alias region, Snowdrop's address region 4 GB = 2 GB large + 1 GB 512 KB pages + 1 GB 64 KB pages (patches.py); the Mac/iOS values above were 5 GB / 4.375 GB / 3 GB. Android only: iOS caps one reservation at 6 GB and has proven 5 GB. Both rows change together (alias <= reserve - 256 MB); see README.md, Memory layout.
+# PEANUTS: 6 GB guest layout, 5.375 GB alias region: Snowdrop commits pages within a 4 GB address region = 2 GB large + 1 GB 512 KB pages + 1 GB 64 KB pages (patches.py), beside the SDK's 62 MB node area (sdk_patches.py) and a 10 MB C-library heap. Both rows change together (alias <= reserve - 256 MB); see README.md, Memory layout.
 mem_reserve	0x180000000
 mem_alias	0x158000000
 mem_stack	0x10000000
@@ -59,5 +58,3 @@ game_args	-fpslimit 60
 fps_limit	30
 
 # ---- Input ----
-# Movement and camera use both sticks.
-pad_layout	full

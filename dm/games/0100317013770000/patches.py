@@ -10,8 +10,8 @@
 # fit the alias region, each failed try leaks an SDK node, and the SDK aborts when
 # its 62 MB node area runs out (two crashes). 1 GB per slab range with the
 # large range unchanged keeps every reader of the size fields valid (the sizes
-# are derived at run time) and needs game.tsv mem_reserve 6 GB / mem_alias 5.375 GB
-# (Android only; iOS caps one reservation at 6 GB and has proven 5 GB). The large allocator has a separate
+# are derived at run time) and needs game.tsv mem_reserve 6 GB / mem_alias 5.375 GB.
+# The large allocator has a separate
 # maximum page count (w5 at +0x164338, stored at +8 by +0x168310), which must
 # shrink with its range: otherwise its original 65536-page capacity allocates
 # across the class boundary, and free interprets compressed file data as a
