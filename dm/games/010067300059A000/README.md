@@ -51,6 +51,9 @@ The launcher shows these settings for this game: Console mode (Handheld or Docke
 | 30 (default) | TODO (device round) | TODO | TODO |
 | 20 | TODO (device round) | TODO | TODO |
 
+- **Memory peak (RAM use):** TODO (device round).
+- **10-minute play log:** TODO (device round; a log of at least 10 minutes of play from the Retroid Pocket Nova run).
+
 - **Memory layout (Android only):** `patches.py` reserves 4 GB for Snowdrop's allocator (2 GB large allocations, 1 GB per slab class; it was 3 GB with 512 MB per slab class), and `game.tsv` carries `mem_reserve 0x180000000` (6 GB block) and `mem_alias 0x158000000` (5.375 GB). The two rows change together (alias at most the reservation minus 256 MB). Reason: Sparks of Hope, with the same allocator and the same cut shape, aborted in battle loads on the Retroid Pocket Nova when its 64 KB range filled (the slab source loops on `AllocateAddressRegion(4 GB)`, each refusal leaks an SDK node until the node area runs out). The size fields are read back at run time, so a larger slab range needs no other site. **iOS:** a single reservation is capped at 6 GB and 5 GB is the most proven on a phone, so this layout is not meant for iOS (the Mac/iOS values are 5 GB / 4.375 GB with the 3 GB cut).
 
 ### Tested on
