@@ -6,7 +6,7 @@
 # AllocateAddressRegion(4 GB), which never fits the alias region, leaks an SDK node
 # per try and aborts once the node area is used up. The size fields are read back
 # at run time, so a larger slab range needs no other site; it needs game.tsv
-# mem_reserve 6 GB / mem_alias 5.375 GB, Android only). Keep the
+# mem_reserve 6 GB / mem_alias 5.375 GB). Keep the
 # large allocator's independent page-count limit consistent with its range.
 # The metadata reserve (+0xea60c4, 1 MB) remains sufficient for fewer pages.
 # +0xf59fc8 discards incoming x1/x2, allowing the large size field override

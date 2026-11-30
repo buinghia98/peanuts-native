@@ -19,11 +19,10 @@ shader_versions	v589824
 # every module main imports from
 modules	main subsdk0 sdk
 romfs_marker	moria/sdf/nx/data/sdf-B-1052.sdfdata
-zip_store	.sdfdata:.sdftoc:.metallib
+zip_store	.sdfdata:.sdftoc
 
 # ---- Memory ----
-# Snowdrop's compact 3 GB address region, SDK node area and 100 MB C-library heap fit this 5 GB guest block.
-# PEANUTS: Android layout: 6 GB guest block, 5.375 GB alias region, Snowdrop's address region 4 GB = 2 GB large + 1 GB 512 KB pages + 1 GB 64 KB pages (patches.py); the Mac/iOS values were 5 GB / 4.375 GB / 3 GB. Android only: iOS caps one reservation at 6 GB and has proven 5 GB. Both rows change together (alias <= reserve - 256 MB).
+# PEANUTS: Snowdrop's 4 GB address region (2 GB large + 1 GB 512 KB pages + 1 GB 64 KB pages, patches.py), SDK node area and 100 MB C-library heap fit this 6 GB guest block with a 5.375 GB alias region. Both rows change together (alias <= reserve - 256 MB).
 mem_reserve	0x180000000
 mem_alias	0x158000000
 mem_stack	0x10000000
@@ -37,8 +36,6 @@ shader_note	Mario + Rabbids Kingdom Battle shaders
 
 # The game sets NVN depth mode near=0 before loading its shaders.
 depth_mode	zero
-# Movement and camera use both sticks.
-pad_layout	full
 
 # ---- Rendering ----
 # PEANUTS: KB-38 (MRKB-PN D11): the sky's compute shaders 38c757aa0b2d5dea (binding 5, 208 B) and 6df283f716e87420 (binding 2, 32 B) store into storage texel buffers 32 bytes off the device's 64-byte alignment: through an aligned scratch copy so the sun colour is written and the lighting is not lost; DM_VK_TBUF_STORE_COPY=0/1 overrides
