@@ -34,32 +34,50 @@ Game files, logs and analysis stay beside the NSPs, in `0100317013770000_build` 
 
 ### Status
 
-**Not yet run on a device with this host (`dev`); to re-check on device.** Earlier runs on the Retroid Pocket Nova used an older Peanuts host (0.1.8 base) with the same keys: boot, the opening exploration, battle entries and normal play, with the shade lit and no battle-load abort. Nothing below is measured on `dev` yet.
+Run on a Retroid Pocket Nova with this host (`dev` plus the host pull requests this profile depends on), Turnip T30, Docked (the launcher's default for this game): the title, the campaign menu, a saved game ("Continue the journey"), battle previews, battles and about 45 minutes of exploration on the first planet's beach with the left stick and the camera moving. Handheld was also run (an earlier round on this host, and switched live). A first start without a pipeline cache can lose the GPU on Turnip at a battle load (Open on Android).
 
-The launcher shows these settings for this game: Console mode, Resolution scale, Frame rate cap, and the game option **Force maximum internal resolution** (Game settings › Game; it applies at the next start).
+The launcher shows these settings for this game: Console mode, Resolution scale, Frame rate cap, and the game option **Force maximum internal resolution** (Game settings › Game; it applies at the next start). Docked is the default (1920x1080 window). The Console mode row switches the running game live (the game answers its controller applet by itself; GPU time 6.3 ms Docked, 4.2 ms Handheld).
 
-- **Force maximum internal resolution (`DM_SOH_FULL_RES`, off by default):** the game draws its 3D scene at a fixed 5/6 of its window. The float 5/6 (`0x3f555555`) is built by `movz w8,#0x5555` / `movk w8,#0x3f55,lsl #16` at `main+0x3366448` / `+0x336644c` (handheld) and `+0x33664a0` / `+0x33664a4` (docked). With the option on, four `option_patch` words make both pairs build 1.0, so the 3D scene draws at the full window (1280x720 in Handheld). The loader checks each word before it writes. On the earlier host the handheld pair gave a 1280x720 3D scene, the shade stayed lit and the GPU time went up by about 0.5 ms.
-- **`alias_sync on`** ([`dm/games/README.md`](../README.md)): the ambient chain of the lit shaders packs 4 R8 texels in one RGBA8 texel (640x360 R8 and 160x360 RGBA8, one storage, 640-byte rows). The replay makes one image for each shape, so the R8 occlusion input read 0 and shade drew near-black on the Retroid Pocket Nova (Turnip T30); with the copy, near-black in the shade band went from 48-78 % to 0.0-0.1 % and the frame rate did not change. The host support for this key is in a separate pull request; until it lands, `dev` ignores the row.
-- **`tbuf_store_copy on`:** compute stores into storage texel buffers at an offset the device cannot view (the `[RED]` unaligned texel buffer lines, offset 0xff20, alignment 64) go through an aligned scratch copy. On the earlier host: 0 refused copies and 0 `[RED]` lines in a save, a new game and a battle. The host support for this key is in a separate pull request; until it lands, `dev` ignores the row.
-- **Frame rate (`game_args -fpslimit 60`, `fps_limit 30`):** the game limits itself to 30 fps (present interval 2). `-fpslimit 60` is the game's own command-line argument (parsed at `main+0x281e14..0x281e90`): with it the game presents at interval 1 and its clock runs at 1/60 s, so the host's frame limiter sets the rate. The Frame rate cap offers Game owned, 60, 45, 40, 30 and 20; the default is 30, the game's own rate. Never `-nofpslimit` (black 3D in an earlier port). On the earlier host, 30 ran with even 33.4 ms intervals and 60 ran at 59.8-60.0 fps with the same walk end position (game speed equal).
+- **Force maximum internal resolution (`DM_SOH_FULL_RES`, off by default):** the game draws its 3D scene at a fixed 5/6 of its window. The float 5/6 (`0x3f555555`) is built by `movz w8,#0x5555` / `movk w8,#0x3f55,lsl #16` at `main+0x3366448` / `+0x336644c` (handheld) and `+0x33664a0` / `+0x33664a4` (docked). With the option on, four `option_patch` words make both pairs build 1.0, so the 3D scene draws at the full window (1920x1080 Docked, 1280x720 Handheld). The loader checks each word before it writes. On the Retroid Pocket Nova: Docked 1600x900 to 1920x1080, Handheld 1066x600 to 1280x720 (`selected option code patches: 4 words`); the shade stays lit; GPU time at 30 fps 5.4 to 6.1 ms Handheld (exploration).
+- **`alias_sync on`** ([`dm/games/README.md`](../README.md)): the ambient chain of the lit shaders packs 4 R8 texels in one RGBA8 texel (640x360 R8 and 160x360 RGBA8, one storage, 640-byte rows). The replay makes one image for each shape, so the R8 occlusion input read 0 and shade drew near-black on the Retroid Pocket Nova (Turnip T30); with the copy, near-black in the shade band went from 48-78 % to 0.0-0.1 % and the frame rate did not change. On this host the log shows `alias sync: on (profile)` and one copy line a run (`640x360 VkFormat 9` into `160x360 VkFormat 37`), and the shade is lit. The host support for this key is in a separate pull request; until it lands, `dev` ignores the row.
+- **`tbuf_store_copy on`:** compute stores into storage texel buffers at an offset the device cannot view (the `[RED]` unaligned texel buffer lines, offset 0xff20, alignment 64) go through an aligned scratch copy. On the earlier host: 0 refused copies and 0 `[RED]` lines in a save, a new game and a battle. On this host the log shows `tbuf store: ... on (profile tbuf_store_copy on ...)`. The host support for this key is in a separate pull request; until it lands, `dev` ignores the row.
+- **Frame rate (`game_args -fpslimit 60`, `fps_limit 30`):** the game limits itself to 30 fps (present interval 2). `-fpslimit 60` is the game's own command-line argument (parsed at `main+0x281e14..0x281e90`): with it the game presents at interval 1 and its clock runs at 1/60 s, so the host's frame limiter sets the rate. The Frame rate cap offers Game owned, 60, 45, 40, 30 and 20; the default is 30, the game's own rate. Never `-nofpslimit` (black 3D in an earlier port). Measured per cap below.
+
+Docked (the default), Force maximum internal resolution off, the first planet's beach, about 110 s per cap with the stick and the camera moving:
 
 | Cap | Median frame time | Slowest frame time | Game speed |
 |---|---|---|---|
-| Game owned | TODO (device round) | TODO | TODO |
-| 60 | TODO (device round) | TODO | TODO |
-| 45 | TODO (device round) | TODO | TODO |
-| 40 | TODO (device round) | TODO | TODO |
-| 30 (default) | TODO (device round) | TODO | TODO |
-| 20 | TODO (device round) | TODO | TODO |
+| Game owned (60: `-fpslimit 60`) | 16.68 ms | 36.98 ms | 1.0x |
+| 60 | 16.70 ms | 42.64 ms | 1.0x |
+| 45 | 22.22 ms | 25.76 ms | 1.0x |
+| 40 | 25.00 ms | 26.00 ms | 1.0x |
+| 30 (default) | 33.40 ms | 33.83 ms | 1.0x |
+| 20 | 50.10 ms | 51.13 ms | 1.0x |
 
-- **Memory peak (RAM use):** TODO (device round).
-- **10-minute play log:** TODO (device round; a log of at least 10 minutes of play from the Retroid Pocket Nova run).
+GPU time 7.3-8.6 ms at every cap. With the option on: 33.40 ms median / 33.93 ms slowest at 30 and 16.70 / 36.69 ms at 60 (GPU 8.4 and 8.9 ms). Game speed: a 3-second walk from one spot ends in the same place at 60, 45, 40, 30 and 20, so the game steps by elapsed time.
 
-- **Memory layout (Android only):** `patches.py` cuts Snowdrop's ranges to 4 GB in total (2 GB large allocations, 1 GB for 512 KB pages, 1 GB for 64 KB pages; `+0x1642c8` 1 GB, `+0x1642fc` and `+0x164308` 4 GB), and `game.tsv` carries `mem_reserve 0x180000000` (6 GB block) and `mem_alias 0x158000000` (5.375 GB). Both memory rows change together: `mem_init_once` needs the alias to be at most the reservation minus 256 MB. Reason: on the Retroid Pocket Nova two battle loads aborted (`nn::diag` at `sdk+0x16ba48`) after the 512 MB 64 KB range filled; the slab source then asks `AllocateAddressRegion(4 GB)` in a loop that cannot succeed in the alias region, each refusal leaks an SDK node and the 62 MB node area runs out. The size fields, the free path and the one size getter (`+0x166da0`) derive their values at run time. On the earlier host: boot, battle entries and normal play with no battle-load abort.
+Handheld (an earlier round on this host), option off, about 110 s per cap (exploration; Game owned in the battle-preview scene):
+
+| Cap | Median frame time | Slowest frame time | Game speed |
+|---|---|---|---|
+| Game owned (60: `-fpslimit 60`) | 16.68 ms | 34.56 ms | 1.0x |
+| 60 | 16.70 ms | 30.37 ms | 1.0x |
+| 45 | 22.22 ms | 42.96 ms | 1.0x |
+| 40 | 25.00 ms | 42.70 ms | 1.0x |
+| 30 (default) | 33.40 ms | 33.87 ms | 1.0x |
+| 20 | 50.09 ms | 51.97 ms | 1.0x |
+
+GPU time 4.6-5.4 ms. Game speed: a 2-second walk from one spot lands in the same place at 60, 45, 30 and 20.
+
+- **Memory peak (RAM use):** 2.34 GiB (`VmHWM` of the game process, 2,455,744 kB; Handheld, option on, a 24-minute run); Docked 2.31 GiB (2,418,388 kB, option off).
+- **10-minute play log:** 10 min 19 s of exploration (Handheld, option on, 30 fps): median 33.40 ms, slowest 45.88 ms, GPU 6.1 ms; the same run's 24 minutes had no hang or crash. The log is attached to the pull request.
+- **Coins in Docked mode:** gold on Turnip T30 (the wrong colours of GitHub issue #483 were not seen).
+
+- **Memory layout (Android only):** `patches.py` cuts Snowdrop's ranges to 4 GB in total (2 GB large allocations, 1 GB for 512 KB pages, 1 GB for 64 KB pages; `+0x1642c8` 1 GB, `+0x1642fc` and `+0x164308` 4 GB), and `game.tsv` carries `mem_reserve 0x180000000` (6 GB block) and `mem_alias 0x158000000` (5.375 GB). Both memory rows change together: `mem_init_once` needs the alias to be at most the reservation minus 256 MB. Reason: on the Retroid Pocket Nova two battle loads aborted (`nn::diag` at `sdk+0x16ba48`) after the 512 MB 64 KB range filled; the slab source then asks `AllocateAddressRegion(4 GB)` in a loop that cannot succeed in the alias region, each refusal leaks an SDK node and the 62 MB node area runs out. The size fields, the free path and the one size getter (`+0x166da0`) derive their values at run time. On this host: 3 battle starts and 2 battles played to their end, with no battle-load abort.
 
 ### Tested on
 
-Retroid Pocket Nova: Qualcomm QCS8550 / Adreno 740, 8 GB RAM, Android 13, Turnip T30. **To re-check on device** with this host.
+Retroid Pocket Nova: Qualcomm QCS8550 / Adreno 740, 8 GB RAM (7.36 GB visible to Android), Android 13. Driver: Turnip Adreno Driver T30 (Mesa 26.3.0-T30, Vulkan 1.4.359). Qualcomm's own driver was not run on this host.
 
 ### Builds
 
@@ -67,12 +85,13 @@ Retroid Pocket Nova: Qualcomm QCS8550 / Adreno 740, 8 GB RAM, Android 13, Turnip
 
 ### Open on Android
 
-- Frame times and game speed per cap (table above): not measured on `dev`. Until they are, every cap is unmeasured.
-- Resolution scale: its effect on this game is to be measured. On the earlier host `DM_RES_SCALE=1.5` did nothing (the G-buffer fetch keeps the lit G-buffers at 1x).
-- Force maximum internal resolution on `dev`: the 3D size, the GPU time and the shade at 1280x720. The docked pair is not run on a device.
-- Memory: the 6 GB layout is Android only; whether 1 GB for the 64 KB range is enough for later worlds is not known. Later worlds are not run on any platform.
-- The pipeline keys (`vk_pipelines.keys`) per driver from a fresh cache, and a log (Settings › Share log).
-- Qualcomm's own driver: on the earlier host it drew the 3D scene wrong; not run on `dev`.
+- **First start without a pipeline cache (no prewarm seed): the GPU is lost at a battle load on Turnip T30.** With an empty cache, a battle load lost the GPU (`GPU hang: vkWaitSemaphores -4 (the device is lost)`, a 120-240-draw submission) in 7 of 7 runs: a save that starts in a battle preview, 21 s after "Continue the journey" (6 runs, Handheld and Docked, including runs with `DM_VK_GPL=0`, `TU_DEBUG=nolrz` and `DM_VK_XP_TS=4`), and a first world-to-battle load (1 run). Loading straight into exploration did not hang (2 runs). A run with the cache that a hung run left goes on, so the next start works. The attached `vk_pipelines.keys` (from an empty cache: exploration, battle preview, battles, menus) is for the seed; a seed covers only the recorded pipelines. The driver-side cause is not known.
+- **Observation (not a profile default):** with Game settings › Background pipelines off (`DM_VK_PSO_ASYNC=0`), 3 of 3 cold battle-preview loads went on. The first run then makes 64 pipelines on the frame path (about 0.9 s of single-frame waits in total, the longest 104-128 ms); later runs use the cache. A player who hits the hang can turn it off for the first start. 3 runs only; `DM_VK_UPLOAD_BATCH=0` was not tried.
+- Resolution scale: no effect on this game's 3D scene. Handheld at 1.5x and at 0.75x: `0 images scaled; passes per frame 0.0 scaled / 51.7 at 1x; scale-downs 8 [pass mix 2, fetch mix 6]` (the G-buffer fetch keeps the lit targets at 1x), GPU time 5.5 ms at both. Not tried Docked. The size of the 3D scene comes from Console mode and Force maximum internal resolution.
+- Battles were played on the first planet only (no battle won); later worlds are not run. Whether 1 GB for the 64 KB range is enough later is not known.
+- The 10-minute log is a Handheld run; Docked runs were shorter (about 110 s per cap and 3-minute cold runs).
+- Qualcomm's own driver: on the earlier host it drew the 3D scene wrong; not run on this host.
+- The `vk_pipelines.keys` of the Turnip T30 runs (from an empty cache), the logs and the hang logs are attached to the pull request.
 <!-- PEANUTS end -->
 
 ## iOS build
