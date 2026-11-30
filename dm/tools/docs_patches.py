@@ -211,6 +211,8 @@ SWITCH_BINDING = [
     # PEANUTS: Document the opt-in thermal cap (Hogwarts Legacy).
     ('thermal_cap', '', {'what': 'hold 30 fps while the phone is hot (Android)', 'now': 'game', 'goal': 'game', 'purpose': 'frame rate', 'why': "a choice per game: one whose frame limits heat a phone into its GPU throttle"}),
     ('fps_limit', '', {'what': "the host's frame limit by default (Android)", 'now': 'game', 'goal': 'game', 'purpose': 'frame rate', 'why': 'a choice per game: steady frames and less heat where its own rate wanders below 60'}),
+    # PEANUTS: game_args, the arguments the game's own command line gets (Mario + Rabbids Sparks of Hope and Kingdom Battle: -fpslimit 60)
+    ('game_args', '', {'what': "arguments on the game's own command line", 'now': 'game', 'goal': 'game', 'purpose': 'frame rate', 'why': "a setting the engine reads from its command line, here a maximum frame rate above its default; the argument is the game's own"}),
     ('ue_fps_cvar', '', {'what': "the game's own Unreal frame-limit variable", 'now': 'game', 'goal': 'game', 'purpose': 'frame rate', 'why': "the game's own variable, which its settings apply to t.MaxFPS; the rewriter finds it by name (ue_cvar.py)"}),
     ('perf_mode', '', {'what': 'Boost whatever the operation mode', 'now': 'game', 'goal': 'game', 'purpose': 'runtime', 'why': 'a combination a Switch 1 never reports: a choice per game'}),
     ('window_fn', '', {'what': "the window size's two getter functions, set at load (DM_WINDOW_SIZE, the Android launcher's Game resolution)", 'now': 'build', 'goal': 'game', 'purpose': 'rendering',
