@@ -1,0 +1,139 @@
+# Game profile of Fire Emblem Warriors: Three Hopes (Switch, update v131072 = 1.0.2 over the base game v0, with its DLC stub). Boots on a Retroid Pocket Nova (Turnip T30 and R8); the tutorial and the camp are checked there. Some run-time keys are taken over from Age of Calamity, not measured here
+# PEANUTS: a profile this fork added (a Peanuts profile written from a survey of the game files; upstream has none). README.md beside this file
+# Format: see dm/games/README.md
+# Koei Tecmo's KTGL engine on NVN, SDK 12.3.7 (Fire Emblem Engage's `sdk` and `subsdk0` builds). Modules main + subsdk0 (NintendoSDK_movie: the WebM movies) + sdk.
+# RomFS: the newer RDB (as ROMANCE OF THE THREE KINGDOMS 8 REMAKE): File/CMN/Asset/FDataPackage/Master/root.rdb and system.rdb (indexes, with .rdx) over 1,417 .fdata files (a PDRK header, then
+# IDRK entries, LZ4 or zlib chunks) and 28 data/*.file; the movies are loose .webm. LinkData/ holds small LINKDATA .BIN files (no shaders found there)
+# The keys below start from Hyrule Warriors: Age of Calamity (same developer, engine and movie library); none of them is measured on this game
+
+# ---- Identity ----
+title_id	010071F0143EA000
+program_id	010071F0143EA000
+
+# ---- App ----
+name	Fire Emblem Warriors: Three Hopes
+ipa	FireEmblemWarriorsThreeHopes.ipa
+app_category	public.app-category.action-games
+
+# ---- Versions ----
+build	v131072	1.0.2	main=f62a7d41caac7d6d22d5e1384cee3720	subsdk0=bffed55ea46c1b48ddeabcacdfbf81bf	sdk=56ec24747ec9e7f19b3efb062483a19d
+package	v131072
+shader_versions	v131072
+
+# ---- Files ----
+# load order as on Horizon: main, subsdk0, sdk (subsdk0 = NintendoSDK_movie)
+modules	main subsdk0 sdk
+romfs_marker	File/CMN/Asset/FDataPackage/Master/root.rdb
+zip_store	.bin:.fdata:.file:.rdb:.webm
+
+# ---- Memory ----
+# The NPDM declares no system resource (META +0x14 = 0): the game sets its heap with SetHeapSize. The 4 GB block of the other games without virtual address memory, as the survey
+# guessed it (the heap check that would measure it does not run on a PC); the same keys as Age of Calamity and Romance of the Three Kingdoms 8 Remake
+mem_reserve	0x100000000
+mem_alias	0x10000000
+mem_stack	0x10000000
+app_pool	0xCD500000
+sys_resource	0x0
+# no mem_used: the rewritten modules take 59.4 MiB (+ about 2.4 MB of bss), under the default 64 MB by only about 2 MB (Age of Calamity: 66.6 MB, 0x4800000; ROTK8 Remake: 0x5000000).
+# If the host log shows SetHeapSize failing against the used memory size, set mem_used to the modules' size rounded up to 2 MB plus 4 MB (about 0x4400000)
+
+# ---- Textures ----
+# Movie frames (VP9, NV12 to a buffer in a CPU-visible pool, published with nvnMemoryPoolFlushMappedRange), as in Age of Calamity: without the upload its movie stayed black.
+# Taken over from it, not seen on this game yet
+tex_flush_upload	on
+
+# ---- Presentation ----
+# KTGL soldiers' Half2 / Short2 attributes feed integer shader inputs, which the replay converts on the CPU: only over the vertices each draw reads (Age of Calamity's
+# measurement: millions of vertices a frame in battle otherwise). Taken over from it, not measured here
+vconv_range	on
+
+# ---- Rendering fix ----
+# PEANUTS: dynamic lights blinking from frame to frame in the camp and in battle: always on, a fix with no player setting (dm/games/README.md tbuf_ssbo_copy; README.md here;
+# docs/reference/rendering.md, "Buffer textures over storage buffer stores read a stale copy"). The clustered light-culling compute shader (afe3b29178c63f21) writes the light lists through a
+# storage buffer that the pixel shaders read as buffer textures; the host copies those lists on the GPU each frame. Measured on Turnip (T30, R8): one-frame dropouts 14 -> 0 and 4 -> 0, GPU cost
+# within 0.4 ms in the camp. Needs placed guest memory, so the system driver keeps the old behaviour. DM_VK_TBUF_GW_SSBO=0 overrides it (developer only)
+tbuf_ssbo_copy	on
+
+# ---- Graphics settings ----
+# PEANUTS: "Force maximum internal resolution" (off by default: the game's own scale). The game always renders into a 1920x1080 window, Docked and Handheld alike, and draws
+# its 3D scene into a part of it at a fixed ratio: 0.75 Docked and 0.6 Handheld in the camp and in battle (1440x810 and 1152x648), other ratios in some menus and in co-op.
+# The selector of that ratio is inlined 33 times in main. Each copy tests a "forced full size" bit (byte main+0x24ea0a4, bit 0) that gives 1.0, after an index test
+# (main+0x24ea0a0 > 7 gives 0.86). The 66 words make every copy take the game's own 1.0 path: the bit's load becomes "mov wN, #1" (the byte's only reader is the
+# bit test), and the index branch to 0.86 becomes a nop (it rejoins at the same point as the 1.0 path; no flag or index read in between). So the 3D scene draws at
+# 1920x1080 in both modes and in co-op. Words checked against this build's code (not its rodata); no other branch lands on them. Not run on a device yet (README.md, Open)
+option	DM_FEW3H_FULL_RES	Force maximum internal resolution	Turns off the game's reduced 3D scale, so the 3D scene draws at the full 1920x1080 window in Docked and Handheld mode alike. Uses more GPU time. Restart the game to apply.	restart
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0x1866a0	88020054	1f2003d5
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0x1866a8	ad914239	2d008052
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0x186a8c	48020054	1f2003d5
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0x186a94	ce914239	2e008052
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0x33146c	e8000054	1f2003d5
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0x331474	29914239	29008052
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0x367340	48020054	1f2003d5
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0x367348	29914239	29008052
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0x7a63ac	c82d0054	1f2003d5
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0x7a63b4	29914239	29008052
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0x8adaf8	280a0054	1f2003d5
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0x8adb00	29914239	29008052
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0x8b9058	88070054	1f2003d5
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0x8b9060	29914239	29008052
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0xcec900	c8000054	1f2003d5
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0xcec908	29914239	29008052
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0xced0d4	c8000054	1f2003d5
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0xced0dc	29914239	29008052
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0xd521ec	c8000054	1f2003d5
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0xd521f4	29914239	29008052
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0xd55620	c8000054	1f2003d5
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0xd55628	29914239	29008052
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0xd57db0	a8020054	1f2003d5
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0xd57db8	4a914239	2a008052
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0xd57f90	a8020054	1f2003d5
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0xd57f98	4a914239	2a008052
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0xd58160	a8020054	1f2003d5
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0xd58168	4a914239	2a008052
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0xd58514	c8020054	1f2003d5
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0xd5851c	4a914239	2a008052
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0xd586fc	a8020054	1f2003d5
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0xd58704	4a914239	2a008052
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0xd588cc	a8020054	1f2003d5
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0xd588d4	4a914239	2a008052
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0xd59954	a8020054	1f2003d5
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0xd5995c	4a914239	2a008052
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0xd59bdc	a8020054	1f2003d5
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0xd59be4	4a914239	2a008052
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0xd59db4	48030054	1f2003d5
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0xd59dbc	08914239	28008052
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0xd60fa4	c8000054	1f2003d5
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0xd60fac	29914239	29008052
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0xd61834	c8000054	1f2003d5
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0xd6183c	29914239	29008052
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0xd62004	c8000054	1f2003d5
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0xd6200c	29914239	29008052
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0xec1e5c	c8000054	1f2003d5
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0xec1e64	29914239	29008052
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0xf51538	c8000054	1f2003d5
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0xf51540	29914239	29008052
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0x1094b08	88020054	1f2003d5
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0x1094b10	4a914239	2a008052
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0x1095000	a8020054	1f2003d5
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0x1095008	29914239	29008052
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0x10c4d38	c8000054	1f2003d5
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0x10c4d40	4a914239	2a008052
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0x10c4d88	c8000054	1f2003d5
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0x10c4d90	4a914239	2a008052
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0x10c4dd8	c8000054	1f2003d5
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0x10c4de0	4a914239	2a008052
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0x10c4e28	c8000054	1f2003d5
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0x10c4e30	4a914239	2a008052
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0x10c614c	68020054	1f2003d5
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0x10c6154	29914239	29008052
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0x10c9510	c8100054	1f2003d5
+option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0x10c9518	6b914239	2b008052
+# PEANUTS: frame rate. The launcher's frame limit list (FrameRateCaps.fpsModeCaps): Game owned, 60, 45, 40, 30, 20; 60 (the game's own rate) with nothing stored.
+# The host's frame limiter paces the game (DM_FPS_LIMIT). Run on the device, game speed judged by eye (no clock check): 60 (camp and tutorial, normal speed), 30 (normal speed),
+# 40 (39.9 fps, median 25.04 ms in a heavy scene, normal speed). TODO for the device round: 20 and 45, and the slowest frame and the 10-second game-speed check at every cap (README.md, Open)
+fps_limit	60
+fps_modes	20,30,40,45,60
+
+# ---- Shader split (shader_split.py: KTGL G2S containers in the .fdata entries, GLSLC outputs in main) ----
+shader_groups	/File/=file /LinkData/=linkdata
+shader_note	Fire Emblem Warriors: Three Hopes shaders
