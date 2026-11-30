@@ -11,14 +11,16 @@ Frame rate on the Retroid Pocket Nova, Docked, the tutorial field at night with 
 
 | Cap | Median frame time | Slowest frame time | Game speed |
 |---|---|---|---|
-| Game owned (60) | 16.72 ms | 63.79 ms | normal (by eye) |
-| 60 (default) | 16.70 ms | 57.90 ms | normal (by eye) |
-| 45 | 22.22 ms | 23.64 ms | normal (by eye) |
-| 40 | 25.00 ms | 47.21 ms | normal (by eye) |
-| 30 | 33.40 ms | 33.98 ms | normal (by eye) |
-| 20 | 50.10 ms | 51.03 ms | normal (by eye) |
+| Game owned (60) | 16.72 ms | 63.79 ms | 1.002 |
+| 60 (default) | 16.70 ms | 57.90 ms | 1.000 (reference) |
+| 45 | 22.22 ms | 23.64 ms | 1.001 |
+| 40 | 25.00 ms | 47.21 ms | 0.999 |
+| 30 | 33.40 ms | 33.98 ms | 1.001 |
+| 20 | 50.10 ms | 51.03 ms | 1.001 |
 
 Game owned was measured with Force maximum internal resolution on, the other caps with it off (GPU time 6.2-6.3 ms off, 8.2 ms on).
+
+Game speed is the period of a full camera turn at 60 divided by the period at the cap: the right stick is held for 14 s, the screen is recorded in real time, and the time between returns to the same view is measured (about 0.5 % resolution; the camera is game logic, but other systems are not timed). A game that steps by frame would give 0.75 at 45, 0.67 at 40, 0.50 at 30 and 0.33 at 20. Measured in the tutorial field at night; every cell is 1.00 within 0.2 % (the two clips at 60 agree within 0.2 %).
 
 - **Memory peak (RAM use):** 2.61 GiB (`VmHWM` of the game process, 2,733,612 kB; Force maximum internal resolution on); 2.57 GiB (2,696,896 kB) with it off.
 - **10-minute play log:** 10 min 18 s of the tutorial field with Force maximum internal resolution on at 60 fps: median 16.69 ms, slowest 63.79 ms, GPU 8.0 ms, no hang or crash. The log is attached to the pull request.
@@ -64,11 +66,11 @@ Left out on purpose: no `aspect`, `aspect_plan` or `variant` rows (the default 1
 
 ## Dynamic lights blink between frames
 
-**Current: fixed with `dev`'s key `sb_gw on`, always on.** Found on the camp at night (Retroid Pocket Nova, Turnip T30 and R8): the warm glow of lamps, tents and campfires alternated between lit and unlit from one frame to the next while the camera panned; battles use the same lights.
+**Current: fixed with `dev`'s key `sb_gw on`, always on.** Found on the camp at night (Retroid Pocket Nova, Turnip T30 and R8): the warm glow of lamps, tents and campfires alternated between lit and unlit from one frame to the next while the camera panned; battles use the same light culling, but were not measured.
 
 - **Cause.** The clustered light-culling compute shader `afe3b29178c63f21` (23x13x16 groups, local size 64; binding 5, a read-write storage buffer bound with a size) writes the light lists each frame, and the pixel shaders read them as buffer textures through row-wrap images. The row images came from the CPU's stale bytes, because only texel buffer writes counted as GPU writes. Evidence: skipping that one dispatch (`DM_VK_DISPATCH_SKIP_KEY`) stopped the blinking (0 dropout frames against 20), and no draw-stage shader binds the lists as a storage buffer. `DM_VK_TBUF=0` removes the lights, `DM_VK_WORKER=0` changes nothing.
 - **Fix.** The light culling uses `dev`'s profile key `sb_gw on` ([Buffer textures over a storage buffer the GPU writes](../../../docs/reference/rendering.md#buffer-textures-over-a-storage-buffer-the-gpu-writes-android); Hyrule Warriors: Age of Calamity has the same light culling and the same key): the stores of a storage buffer bound with a size count as pending GPU writes, so the lit draws read the lists through a copy the GPU makes. No host change and no player setting. `DM_VK_SB_GW=0` or `1` (a developer's override) wins over the key.
-- **Measured.** Retroid Pocket Nova, Turnip T30, the Chapter 3 camp at night next to a lit brazier and tents, 20-second clips while the camera pans, one-frame light dropouts counted per clip (a frame whose warm-pixel count is below 60 % of both neighbours): both fixes off 26 dropouts; `sb_gw` on 0 and 0 (two clips); this fork's earlier key `tbuf_ssbo_copy` 0 and 0 (two clips). With `sb_gw` on: about 2 buffer textures (1.7 MB) copied on the GPU each frame, the same as `tbuf_ssbo_copy`, and GPU time 7.65-7.67 ms against 7.60 ms with both off. The log shows `tbuf gw: texture ID ... (1665280 bytes) ... through a copy the GPU makes`.
+- **Measured.** Retroid Pocket Nova, Turnip T30, the Chapter 3 camp at night next to a lit brazier and tents, 20-second clips while the camera pans, one-frame light dropouts counted per clip (a frame whose warm-pixel count is below 60 % of both neighbours): `sb_gw` off 26 dropouts; `sb_gw` on 0 and 0 (two clips). With `sb_gw` on: about 2 buffer textures (1.7 MB) copied on the GPU each frame, and GPU time 7.65-7.67 ms against 7.60 ms with `sb_gw` off. The log shows `tbuf gw: texture ID ... (1665280 bytes) ... through a copy the GPU makes`.
 - **System driver.** Not run on this host.
 - **Open.** Battles under `sb_gw` and its cost over the whole game are not measured (only the camp). The `[RED] vk: texture ID ... beyond the table` line once per run after the camp loads is a separate lead, not tied to this.
 
@@ -83,7 +85,6 @@ The profile has no `vk_prewarm.bin`: the maintainer builds the seed. The `vk_pip
 ## Open
 
 - **One device only.** The Nova is the only device it has run on. Everything above that is not a file fact or a measured fact is a guess or a sibling's value: the `mem_used` margin, `tex_flush_upload`, `vconv_range`.
-- **Game speed** is judged by eye at every cap (no clock check).
 - **Force maximum internal resolution:** co-op, the 0.86 menu and heavy battles not run.
 - **Resolution scale.** No effect in the title (`0 images scaled`, no scale-up at 1.5x or 0.75x); gameplay with it not run.
 - **Light-list fix (`sb_gw`):** measured in the camp only; battles not measured.
