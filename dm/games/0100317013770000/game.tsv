@@ -50,7 +50,7 @@ option_patch	DM_SOH_FULL_RES	5b76a43b231e0640521ac66203f7c178	0x33664a4	a8eaa772
 # ---- Frame rate ----
 # PEANUTS: FPS limit. The game's own limit is 30 (present interval 2). `-fpslimit 60` on its command line (parsed at main+0x281e14..0x281e90 of build 5b76a43b...) lets it present at interval 1 with its own clock at 1/60 s; its speed was equal at 30/43/60 fps in the old port's walk probe. Never -nofpslimit (black 3D in the old port) and no -preset.
 game_args	-fpslimit 60
-# PEANUTS: the host's frame limiter holds the rate the launcher's Frame rate cap picks (Game owned, 60, 45, 40, 30, 20; live from the in-game panel); default 30 = the game's own rate. Per-cap frame times: README.md, to be measured.
+# PEANUTS: the host's frame limiter holds the rate the launcher's Frame rate cap picks (Game owned, 60, 45, 40, 30, 20; live from the in-game panel); default 30 = the game's own rate. Per-cap frame times: README.md (Status), measured on the Retroid Pocket Nova.
 fps_limit	30
 
 # ---- Input ----

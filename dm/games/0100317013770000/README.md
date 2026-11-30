@@ -47,33 +47,33 @@ Docked (the default), Force maximum internal resolution off, the first planet's 
 
 | Cap | Median frame time | Slowest frame time | Game speed |
 |---|---|---|---|
-| Game owned (60: `-fpslimit 60`) | 16.68 ms | 36.98 ms | 1.0x |
-| 60 | 16.70 ms | 42.64 ms | 1.0x |
-| 45 | 22.22 ms | 25.76 ms | 1.0x |
-| 40 | 25.00 ms | 26.00 ms | 1.0x |
-| 30 (default) | 33.40 ms | 33.83 ms | 1.0x |
-| 20 | 50.10 ms | 51.13 ms | 1.0x |
+| Game owned (60: `-fpslimit 60`) | 16.68 ms | 36.98 ms | not checked in Docked (Handheld 0.999) |
+| 60 | 16.70 ms | 42.64 ms | same end point (3 s walk) |
+| 45 | 22.22 ms | 25.76 ms | same end point (3 s walk) |
+| 40 | 25.00 ms | 26.00 ms | same end point (3 s walk) |
+| 30 (default) | 33.40 ms | 33.83 ms | same end point (3 s walk) |
+| 20 | 50.10 ms | 51.13 ms | same end point (3 s walk) |
 
-GPU time 7.3-8.6 ms at every cap. With the option on: 33.40 ms median / 33.93 ms slowest at 30 and 16.70 / 36.69 ms at 60 (GPU 8.4 and 8.9 ms). Game speed: a 3-second walk from one spot ends in the same place at 60, 45, 40, 30 and 20, so the game steps by elapsed time.
+GPU time 7.3-8.6 ms at every cap. With the option on: 33.40 ms median / 33.93 ms slowest at 30 and 16.70 / 36.69 ms at 60 (GPU 8.4 and 8.9 ms). Game speed (Docked): a 3-second walk from one spot ends in the same place at 60, 45, 40, 30 and 20. This is an end-point check, not a clock measurement. Game owned was not checked in Docked.
 
 Handheld (an earlier round on this host), option off, about 110 s per cap (exploration; Game owned in the battle-preview scene):
 
 | Cap | Median frame time | Slowest frame time | Game speed |
 |---|---|---|---|
-| Game owned (60: `-fpslimit 60`) | 16.68 ms | 34.56 ms | 1.0x |
-| 60 | 16.70 ms | 30.37 ms | 1.0x |
-| 45 | 22.22 ms | 42.96 ms | 1.0x |
-| 40 | 25.00 ms | 42.70 ms | 1.0x |
-| 30 (default) | 33.40 ms | 33.87 ms | 1.0x |
-| 20 | 50.09 ms | 51.97 ms | 1.0x |
+| Game owned (60: `-fpslimit 60`) | 16.68 ms | 34.56 ms | 0.999 |
+| 60 | 16.70 ms | 30.37 ms | 1.000 (reference) |
+| 45 | 22.22 ms | 42.96 ms | same end point (2 s walk) |
+| 40 | 25.00 ms | 42.70 ms | 1.001 |
+| 30 (default) | 33.40 ms | 33.87 ms | same end point (2 s walk) |
+| 20 | 50.09 ms | 51.97 ms | same end point (2 s walk) |
 
-GPU time 4.6-5.4 ms. Game speed: a 2-second walk from one spot lands in the same place at 60, 45, 30 and 20.
+GPU time 4.6-5.4 ms. Game speed: at 60, 40 and Game owned it is the period of a full camera turn at 60 divided by the period at the cap: the right stick is held for 14 s, the screen is recorded in real time, and the time between returns to the same view is measured (beach exploration, about 0.5 % resolution; the camera is game logic, but other systems are not timed). A game that steps by frame would give 0.67 at 40. At 45, 30 and 20 only a 2-second walk from one spot was done: it lands in the same place (an end-point check, not timed).
 
 - **Memory peak (RAM use):** 2.34 GiB (`VmHWM` of the game process, 2,455,744 kB; Handheld, option on, a 24-minute run); Docked 2.31 GiB (2,418,388 kB, option off).
 - **10-minute play log:** 10 min 19 s of exploration (Handheld, option on, 30 fps): median 33.40 ms, slowest 45.88 ms, GPU 6.1 ms; the same run's 24 minutes had no hang or crash. The log is attached to the pull request.
 - **Coins in Docked mode:** gold on Turnip T30 (the wrong colours of GitHub issue #483 were not seen).
 
-- **Memory layout (Android only):** `patches.py` cuts Snowdrop's ranges to 4 GB in total (2 GB large allocations, 1 GB for 512 KB pages, 1 GB for 64 KB pages; `+0x1642c8` 1 GB, `+0x1642fc` and `+0x164308` 4 GB), and `game.tsv` carries `mem_reserve 0x180000000` (6 GB block) and `mem_alias 0x158000000` (5.375 GB). Both memory rows change together: `mem_init_once` needs the alias to be at most the reservation minus 256 MB. Reason: on the Retroid Pocket Nova two battle loads aborted (`nn::diag` at `sdk+0x16ba48`) after the 512 MB 64 KB range filled; the slab source then asks `AllocateAddressRegion(4 GB)` in a loop that cannot succeed in the alias region, each refusal leaks an SDK node and the 62 MB node area runs out. The size fields, the free path and the one size getter (`+0x166da0`) derive their values at run time. On this host: 3 battle starts and 2 battles played to their end, with no battle-load abort.
+- **Memory layout (changed for Android; the rows are not platform-gated; Mac and iOS not re-run):** `patches.py` cuts Snowdrop's ranges to 4 GB in total (2 GB large allocations, 1 GB for 512 KB pages, 1 GB for 64 KB pages; `+0x1642c8` 1 GB, `+0x1642fc` and `+0x164308` 4 GB), and `game.tsv` carries `mem_reserve 0x180000000` (6 GB block) and `mem_alias 0x158000000` (5.375 GB). Both memory rows change together: `mem_init_once` needs the alias to be at most the reservation minus 256 MB. Reason: on the Retroid Pocket Nova two battle loads aborted (`nn::diag` at `sdk+0x16ba48`) after the 512 MB 64 KB range filled; the slab source then asks `AllocateAddressRegion(4 GB)` in a loop that cannot succeed in the alias region, each refusal leaks an SDK node and the 62 MB node area runs out. The size fields, the free path and the one size getter (`+0x166da0`) derive their values at run time. On this host: 3 battle starts and 2 battles played to their end, with no battle-load abort.
 
 ### Tested on
 
@@ -90,6 +90,7 @@ Retroid Pocket Nova: Qualcomm QCS8550 / Adreno 740, 8 GB RAM (7.36 GB visible to
 - Resolution scale: no effect on this game's 3D scene. Handheld at 1.5x and at 0.75x: `0 images scaled; passes per frame 0.0 scaled / 51.7 at 1x; scale-downs 8 [pass mix 2, fetch mix 6]` (the G-buffer fetch keeps the lit targets at 1x), GPU time 5.5 ms at both. Not tried Docked. The size of the 3D scene comes from Console mode and Force maximum internal resolution.
 - Battles were played on the first planet only (no battle won); later worlds are not run. Whether 1 GB for the 64 KB range is enough later is not known.
 - The 10-minute log is a Handheld run; Docked runs were shorter (about 110 s per cap and 3-minute cold runs).
+- Issue #483's wrong coin colours in Docked: not seen on Turnip T30 (Status); not checked on Qualcomm's driver.
 - Qualcomm's own driver: on the earlier host it drew the 3D scene wrong; not run on this host.
 - The `vk_pipelines.keys` of the Turnip T30 runs (from an empty cache), the logs and the hang logs are attached to the pull request.
 <!-- PEANUTS end -->
