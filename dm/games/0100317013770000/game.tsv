@@ -40,8 +40,8 @@ alias_sync	on
 # PEANUTS: the `[RED]` unaligned storage texel buffer lines on Android (offset 0xff20, alignment 64): a compute dispatch's stores there go through an aligned scratch copy so the writes are kept; DM_VK_TBUF_STORE_COPY=0/1 overrides
 tbuf_store_copy	on
 
-# PEANUTS: "Force maximum internal resolution". The game draws its 3D scene at a fixed 5/6 of its window: the float 0x3f555555 is built by movz w8,#0x5555 / movk w8,#0x3f55,lsl #16 at main+0x3366448 / +0x336644c (handheld) and +0x33664a0 / +0x33664a4 (docked) of build 5b76a43b. The option makes both pairs build 1.0 (0x3f800000: movz w8,#0 / movk w8,#0x3f80,lsl #16), so the 3D scene draws at the full window (1280x720 handheld). Default off: no word is written. The handheld pair passed on the Retroid Pocket Nova as the earlier DM_MRSOH_3D_FULL option; not yet run on this host.
-option	DM_SOH_FULL_RES	Force maximum internal resolution	Draws the 3D scene at the full game window (1280x720 in Handheld mode) instead of the game's own 5/6 scale. Sharper picture, more GPU work.	restart
+# PEANUTS: "Force maximum internal resolution". The game draws its 3D scene at a fixed 5/6 of its window: the float 0x3f555555 is built by movz w8,#0x5555 / movk w8,#0x3f55,lsl #16 at main+0x3366448 / +0x336644c (handheld) and +0x33664a0 / +0x33664a4 (docked) of build 5b76a43b. The option makes both pairs build 1.0 (0x3f800000: movz w8,#0 / movk w8,#0x3f80,lsl #16), so the 3D scene draws at the full window (1920x1080 docked, 1280x720 handheld). Default off: no word is written. Both pairs run on the Retroid Pocket Nova on this host (README.md).
+option	DM_SOH_FULL_RES	Force maximum internal resolution	Draws the 3D scene at the full game window (1920x1080 Docked, 1280x720 Handheld) instead of the game's own 5/6 scale. Sharper picture, more GPU work.	restart
 option_patch	DM_SOH_FULL_RES	5b76a43b231e0640521ac66203f7c178	0x3366448	a8aa8a52	08008052
 option_patch	DM_SOH_FULL_RES	5b76a43b231e0640521ac66203f7c178	0x336644c	a8eaa772	08f0a772
 option_patch	DM_SOH_FULL_RES	5b76a43b231e0640521ac66203f7c178	0x33664a0	a8aa8a52	08008052
