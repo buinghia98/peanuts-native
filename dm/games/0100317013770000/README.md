@@ -36,9 +36,8 @@ Game files, logs and analysis stay beside the NSPs, in `0100317013770000_build` 
 
 **Not yet run on a device with this host (`dev`); to re-check on device.** Earlier runs on the Retroid Pocket Nova used an older Peanuts host (0.1.8 base) with the same keys: boot, the opening exploration, battle entries and normal play, with the shade lit and no battle-load abort. Nothing below is measured on `dev` yet.
 
-The launcher shows these settings for this game: Console mode (locked to Handheld by `op_mode handheld`), Resolution scale, Frame rate cap, and the game option **Force maximum internal resolution** (Game settings › Game; it applies at the next start).
+The launcher shows these settings for this game: Console mode, Resolution scale, Frame rate cap, and the game option **Force maximum internal resolution** (Game settings › Game; it applies at the next start).
 
-- **`op_mode handheld`:** the Retroid Pocket Nova is a handheld. Docked, the coins draw with wrong colours (GitHub issue #483, correct in handheld). `DM_OPMODE=1` is the docked A/B.
 - **Force maximum internal resolution (`DM_SOH_FULL_RES`, off by default):** the game draws its 3D scene at a fixed 5/6 of its window. The float 5/6 (`0x3f555555`) is built by `movz w8,#0x5555` / `movk w8,#0x3f55,lsl #16` at `main+0x3366448` / `+0x336644c` (handheld) and `+0x33664a0` / `+0x33664a4` (docked). With the option on, four `option_patch` words make both pairs build 1.0, so the 3D scene draws at the full window (1280x720 in Handheld). The loader checks each word before it writes. On the earlier host the handheld pair gave a 1280x720 3D scene, the shade stayed lit and the GPU time went up by about 0.5 ms.
 - **`alias_sync on`** ([`dm/games/README.md`](../README.md)): the ambient chain of the lit shaders packs 4 R8 texels in one RGBA8 texel (640x360 R8 and 160x360 RGBA8, one storage, 640-byte rows). The replay makes one image for each shape, so the R8 occlusion input read 0 and shade drew near-black on the Retroid Pocket Nova (Turnip T30); with the copy, near-black in the shade band went from 48-78 % to 0.0-0.1 % and the frame rate did not change. The host support for this key is in a separate pull request; until it lands, `dev` ignores the row.
 - **`tbuf_store_copy on`:** compute stores into storage texel buffers at an offset the device cannot view (the `[RED]` unaligned texel buffer lines, offset 0xff20, alignment 64) go through an aligned scratch copy. On the earlier host: 0 refused copies and 0 `[RED]` lines in a save, a new game and a battle. The host support for this key is in a separate pull request; until it lands, `dev` ignores the row.
@@ -71,7 +70,6 @@ Retroid Pocket Nova: Qualcomm QCS8550 / Adreno 740, 8 GB RAM, Android 13, Turnip
 - Frame times and game speed per cap (table above): not measured on `dev`. Until they are, every cap is unmeasured.
 - Resolution scale: its effect on this game is to be measured. On the earlier host `DM_RES_SCALE=1.5` did nothing (the G-buffer fetch keeps the lit G-buffers at 1x).
 - Force maximum internal resolution on `dev`: the 3D size, the GPU time and the shade at 1280x720. The docked pair is not run on a device.
-- Docked: the coin colours (#483) and the 1920x1080 window; `op_mode handheld` stays until a docked run is clean.
 - Memory: the 6 GB layout is Android only; whether 1 GB for the 64 KB range is enough for later worlds is not known. Later worlds are not run on any platform.
 - The pipeline keys (`vk_pipelines.keys`) per driver from a fresh cache, and a log (Settings › Share log).
 - Qualcomm's own driver: on the earlier host it drew the 3D scene wrong; not run on `dev`.

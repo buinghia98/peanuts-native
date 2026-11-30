@@ -34,10 +34,6 @@ sys_resource	0x1000000
 shader_groups	/moria/=moria
 shader_note	Mario + Rabbids® Sparks of Hope shaders (provisional profile)
 
-# ---- Operation mode ----
-# PEANUTS: handheld for the Retroid Pocket Nova (a handheld). Docked, the coins draw with wrong colours (GitHub issue #483, correct in handheld), and handheld is expected to be the lighter mode (not measured). Not validated on the Mac, which ran docked; docked stays available as an A/B through DM_OPMODE.
-op_mode	handheld
-
 # ---- Rendering ----
 # PEANUTS: Android linear alias sync on by default. The ambient chain packs 4 R8 texels in one RGBA8 texel (640x360 R8 / 160x360 RGBA8 over one storage); without the copy the lit shaders' occlusion input reads 0 and shade draws near-black (Retroid Pocket Nova, Turnip T30: shade-band near-black 48-78 % off, 0.0-0.1 % on). DM_VK_ALIAS_SYNC=0 turns it off for an A/B.
 alias_sync	on
