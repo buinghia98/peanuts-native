@@ -5,15 +5,30 @@ Update 1.0.2 (v131072) over the base game v0, with its DLC stub (`010071F0143EB0
 
 ## Status
 
-Update 1.0.2 boots and plays on a Retroid Pocket Nova with Turnip T30 and R8: the title and its menus, the tutorial and the camp (Chapter 3), and one player's route of about 21 minutes. The title and its menus also run on the system Qualcomm driver. The profile was written from a survey of the game files and a PC shader split, and the game was packed on a Windows PC (`pack_android.py`).
+Update 1.0.2 boots and plays on a Retroid Pocket Nova with this host (`dev`), Turnip T30, Docked (the default: the profile has no `op_mode`): the title and its menus, a new game, the opening movie, the prologue dialogue, the tutorial field at night and the Chapter 3 camp at night (from a save). Earlier runs on an older Peanuts host (0.1.8 base) also covered one player's route of about 21 minutes, Turnip R8, and the title menus on the system Qualcomm driver. The profile was written from a survey of the game files and a PC shader split, and the game was packed on a Windows PC (`pack_android.py`).
 
-Frame rate, with game speed judged by eye (no clock check): 60 fps in the camp and the tutorial at normal speed; 30 fps at normal speed; 40 fps measured at 39.9 fps (median frame 25.04 ms) in a heavy scene, at normal speed. The run-time keys other than `tbuf_ssbo_copy` are taken from a sibling profile or guessed by rule; none is measured on this game.
+Frame rate on the Retroid Pocket Nova, Docked, the tutorial field at night with the left stick and the camera moving, about 110 s per cap:
 
-TODO (next Nova run): the memory peak (RAM use) and a log of 10 minutes of play past the first scene.
+| Cap | Median frame time | Slowest frame time | Game speed |
+|---|---|---|---|
+| Game owned (60) | 16.72 ms | 63.79 ms | normal (by eye) |
+| 60 (default) | 16.70 ms | 57.90 ms | normal (by eye) |
+| 45 | 22.22 ms | 23.64 ms | normal (by eye) |
+| 40 | 25.00 ms | 47.21 ms | normal (by eye) |
+| 30 | 33.40 ms | 33.98 ms | normal (by eye) |
+| 20 | 50.10 ms | 51.03 ms | normal (by eye) |
+
+Game owned was measured with Force maximum internal resolution on, the other caps with it off (GPU time 6.2-6.3 ms off, 8.2 ms on).
+
+- **Memory peak (RAM use):** 2.61 GiB (`VmHWM` of the game process, 2,733,612 kB; Force maximum internal resolution on); 2.57 GiB (2,696,896 kB) with it off.
+- **10-minute play log:** 10 min 18 s of the tutorial field with Force maximum internal resolution on at 60 fps: median 16.69 ms, slowest 63.79 ms, GPU 8.0 ms, no hang or crash. The log is attached to the pull request.
+- **Console mode:** Docked by default; the Console mode row switches the running game to Handheld and back (GPU time 6.4 to 4.7 ms).
+
+The run-time keys other than `sb_gw` are taken from a sibling profile or guessed by rule; none is measured on this game.
 
 ## Tested on
 
-A Retroid Pocket Nova: Qualcomm QCS8550 (Snapdragon 8 Gen 2), Adreno 740, 8 GB RAM, Android 13 (to be checked again in the next device round). Turnip Adreno Driver T30 and R8 (exact versions to be added with that round's log); the system Qualcomm driver for the title menus only. The test app was built from this fork on an earlier upstream base (0.1.8); a run on the current base is still to do.
+Retroid Pocket Nova: Qualcomm QCS8550 / Adreno 740, 8 GB RAM (7.36 GB visible to Android), Android 13. Driver: Turnip Adreno Driver T30 (Mesa 26.3.0-T30, Vulkan 1.4.359). Qualcomm's own driver was not run on this host.
 
 ## Builds
 
@@ -32,49 +47,50 @@ A Retroid Pocket Nova: Qualcomm QCS8550 (Snapdragon 8 Gen 2), Adreno 740, 8 GB R
 | no `mem_used` (default 64 MB) | `game.tsv` | the rewritten modules are 59.4 MiB (main 38.5, sdk 13.8, subsdk0 7.1) plus about 2.4 MB of bss: the default clears them by only about 2 MB. If the host log shows `SetHeapSize` failing against the used memory size, set `mem_used` to the modules' size rounded up to 2 MB plus 4 MB (about `0x4400000`) |
 | `tex_flush_upload on` | `game.tsv` | taken over from Age of Calamity (movie frames copied into a CPU-visible pool and published with `nvnMemoryPoolFlushMappedRange`; without the upload its movie stayed black). The movie library is the same, not seen on this game yet |
 | `vconv_range on` | `game.tsv` | taken over from Age of Calamity (KTGL's Half2 / Short2 attributes feed integer shader inputs; converting them on the CPU over the whole bound range cost millions of vertices a frame). Not measured here |
-| `tbuf_ssbo_copy on` | `game.tsv` | the light-list fix (below): the light lists are copied on the GPU each frame. Always on, with no setting for the player. Measured on Turnip; the system driver cannot take it |
+| `sb_gw on` | `game.tsv` | the light-list fix (below), `dev`'s key: the light lists are read through a copy the GPU makes. Always on, with no setting for the player. Measured on Turnip |
 | `option DM_FEW3H_FULL_RES` and its 66 `option_patch` words | `game.tsv` | the setting "Force maximum internal resolution" (below). Off by default |
-| `fps_limit 60`, `fps_modes 20,30,40,45,60` | `game.tsv` | the frame limit list: Game owned, 60, 45, 40, 30 and 20 fps, and 60 (the game's own rate) with nothing stored. 20 and 45 are not run yet (Open) |
+| `fps_limit 60`, `fps_modes 20,30,40,45,60` | `game.tsv` | the frame limit list: Game owned, 60, 45, 40, 30 and 20 fps, and 60 (the game's own rate) with nothing stored. Every cap is measured (Status) |
 
 Left out on purpose: no `aspect`, `aspect_plan` or `variant` rows (the default 16:9 letterbox applies), no frame-step keys (no `patches.py`, `fps_target` unset), no `op_mode` (the player picks Docked or Handheld), no `readiness.tsv`.
 
 ## Force maximum internal resolution
 
-**Current: written and checked against the build's code on a PC; not run on a device yet.**
+**Current: run on the Retroid Pocket Nova (Docked, tutorial field): `selected option code patches: 66 words`, the ground and grass visibly sharper, GPU time at 60 fps from 6.3 to 8.2 ms. Co-op and the 0.86 menu not reached.**
 
 - **What the game does.** The game renders into a 1920x1080 window in both Docked and Handheld mode, and draws its 3D scene into a part of it at a fixed ratio per scene and mode: 0.75 Docked (1440x810) and 0.6 Handheld (1152x648) in the camp and in battle, read from an 8-entry table in rodata (`main+0x1d9f610`) or, in Handheld, from a constant in code. Co-op uses other ratios (0.75 Docked, 0.5 or 0.59 Handheld), and one menu 0.86. The HUD is drawn at 1920x1080 whatever the ratio. The selector is inlined 33 times in `main`. Each copy first tests a scene index (`main+0x24ea0a0` above 7 gives 0.86), then a "forced full size" bit (`main+0x24ea0a4`, bit 0) that gives 1.0.
 - **What the setting does.** The restart option `DM_FEW3H_FULL_RES` writes 66 code words of build `f62a7d41...` before the code is sealed (the shared `option_patch` path; the loader stops the start if a word is not the expected one). In each copy, the load of the forced bit becomes `mov wN, #1` and the branch of the index test becomes a `nop`, so every copy takes the game's own 1.0 path: the 3D scene draws at 1920x1080 in Docked, Handheld and co-op. The table in rodata is not written (an `option_patch` row writes code words only).
 - **Checked on the PC.** Each word against the build's code; the byte's only reader in each copy is the bit test; the 0.86 branch and the 1.0 path meet at the same instruction, with no flag or index read in between; no other branch lands on a written word; none of the words is near a word the rewriter changes.
-- **Cost.** About 1.8x the 3D pixels of Docked and 2.8x those of Handheld. Not measured.
+- **Cost.** About 1.8x the 3D pixels of Docked and 2.8x those of Handheld. Measured Docked in the tutorial field at 60 fps: GPU time 6.3 ms off, 8.2 ms on.
 
 ## Dynamic lights blink between frames
 
-**Current: fixed on Turnip, always on; open on the system driver.** Found on the camp at night (Retroid Pocket Nova, Turnip T30 and R8): the warm glow of lamps, tents and campfires alternated between lit and unlit from one frame to the next while the camera panned; battles use the same lights.
+**Current: fixed with `dev`'s key `sb_gw on`, always on.** Found on the camp at night (Retroid Pocket Nova, Turnip T30 and R8): the warm glow of lamps, tents and campfires alternated between lit and unlit from one frame to the next while the camera panned; battles use the same lights.
 
-- **Cause.** The clustered light-culling compute shader `afe3b29178c63f21` (23x13x16 groups, local size 64; binding 5, a read-write storage buffer) writes the light lists each frame, and the pixel shaders read them as buffer textures through row-wrap images. The row images came from the CPU's stale bytes, because only texel buffer writes counted as GPU writes. Evidence: skipping that one dispatch (`DM_VK_DISPATCH_SKIP_KEY`) stopped the blinking (0 dropout frames against 20), and no draw-stage shader binds the lists as a storage buffer. `DM_VK_TBUF=0` removes the lights, `DM_VK_WORKER=0` changes nothing.
-- **Fix.** The profile key `tbuf_ssbo_copy on` (host switch `DM_VK_TBUF_GW_SSBO`): the lists are copied on the GPU each frame, about 2 copies and 1.67 MB, at most 0.4 ms of GPU time in the camp (the `docs/reference/rendering.md` entry "Buffer textures over storage buffer stores read a stale copy" comes with the host commit that adds `tbuf_ssbo_copy`). The profile key is always on and is not a player setting: the host reads it itself (`vka_draw.c` `TBUF_SSBO_SW`), so no launcher option, recommendation or environment line is involved. `DM_VK_TBUF_GW_SSBO=0` or `1` in the environment (a developer's override: `env.txt`, `env-<title ID>.txt`, Extra environment) wins over the key, and the host logs the value that applies and why at start: `tbuf ssbo: GPU copy of buffer textures over storage buffer stores on (profile tbuf_ssbo_copy on; DM_VK_TBUF_GW_SSBO unset)`. One-frame dropouts of a camp pan: T30 14 to 0, R8 4 to 0. A player confirmed that the camp lights no longer blink (T30).
-- **System driver.** Not fixed: the copy needs placed guest memory, which Qualcomm's driver does not give, so the switch declines (`tbuf ssbo ... row image stays`) and the blinking stays. Known issue; use a Turnip driver. Inferred from the code, not run on a device.
-- **Open.** The cost in heavy battles (1,000-1,700 draws) is not measured. The `[RED] vk: texture ID ... beyond the table` line once per run after the camp loads is a separate lead, not tied to this.
+- **Cause.** The clustered light-culling compute shader `afe3b29178c63f21` (23x13x16 groups, local size 64; binding 5, a read-write storage buffer bound with a size) writes the light lists each frame, and the pixel shaders read them as buffer textures through row-wrap images. The row images came from the CPU's stale bytes, because only texel buffer writes counted as GPU writes. Evidence: skipping that one dispatch (`DM_VK_DISPATCH_SKIP_KEY`) stopped the blinking (0 dropout frames against 20), and no draw-stage shader binds the lists as a storage buffer. `DM_VK_TBUF=0` removes the lights, `DM_VK_WORKER=0` changes nothing.
+- **Fix.** The light culling uses `dev`'s profile key `sb_gw on` ([Buffer textures over a storage buffer the GPU writes](../../../docs/reference/rendering.md#buffer-textures-over-a-storage-buffer-the-gpu-writes-android); Hyrule Warriors: Age of Calamity has the same light culling and the same key): the stores of a storage buffer bound with a size count as pending GPU writes, so the lit draws read the lists through a copy the GPU makes. No host change and no player setting. `DM_VK_SB_GW=0` or `1` (a developer's override) wins over the key.
+- **Measured.** Retroid Pocket Nova, Turnip T30, the Chapter 3 camp at night next to a lit brazier and tents, 20-second clips while the camera pans, one-frame light dropouts counted per clip (a frame whose warm-pixel count is below 60 % of both neighbours): both fixes off 26 dropouts; `sb_gw` on 0 and 0 (two clips); this fork's earlier key `tbuf_ssbo_copy` 0 and 0 (two clips). With `sb_gw` on: about 2 buffer textures (1.7 MB) copied on the GPU each frame, the same as `tbuf_ssbo_copy`, and GPU time 7.65-7.67 ms against 7.60 ms with both off. The log shows `tbuf gw: texture ID ... (1665280 bytes) ... through a copy the GPU makes`.
+- **System driver.** Not run on this host.
+- **Open.** Battles under `sb_gw` and its cost over the whole game are not measured (only the camp). The `[RED] vk: texture ID ... beyond the table` line once per run after the camp loads is a separate lead, not tied to this.
 
 ## Prewarm seed
 
-The profile has no `vk_prewarm.bin`: the maintainer builds the seed, and the key list of this fork's runs is available on request. That list is **695 pipeline keys** (657 vertex, 38 compute; key size 992, key layout `3710792d`, 294,976 bytes), the `vk_pipelines.keys` list of the Nova's own runs, which `dm/tools/vk_prewarm.py seed 010071F0143EA000 <keys>` writes into the profile. Recorded 2026-11-24 on a Retroid Pocket Nova (Turnip T30 for most runs and Turnip R8 for some; the static-input keys below presumably come from system-driver runs), from the boot, the title and its menus, the tutorial, the camp at night, and one player's route of about 21 minutes (76,500 frames, scenes of up to 2,150 draws a frame, two movies). 503 of the vertex keys use vertex input dynamic state (Turnip) and 154 are of the static vertex input path (system driver): a Turnip start drops the 154 at once (`dropped ... another device's keys` in the prewarm line) and keeps them in the list. Recorded by earlier host builds of this fork (the key layout, `vka_gkey`, is unchanged since: the list's layout fingerprint equals the current host's `vka_pw_layout`). Before the seed, a start prepared only the keys of the earlier runs of the device itself (656 to 658 keys, 0.2 s with a warm cache), and a fresh install had none. The effect of the seed on a start is not measured yet. Make it again from runs of the new host after any change to `vka_gkey` (`dm/gfx/vk_android/vka_gkey.h`).
+The profile has no `vk_prewarm.bin`: the maintainer builds the seed. The `vk_pipelines.keys` of a Turnip T30 run on this host, from an empty pipeline cache (the title, a new game, the opening movie, the prologue dialogue, the tutorial field and every cap), is attached to the pull request as `010071F0143EA000-turnip-T30.vk_pipelines.keys`. The first run from the empty cache did not hang.
 
 ## Fast Prepare
 
-TODO: the profile has no `shader_files.tsv` yet. It needs one full split with `DM_SPLIT_FILES=dm/games/010071F0143EA000/shader_files.tsv`, then a targeted split (`DM_SPLIT_TARGETED=1`) of the same build into a separate output folder, a check that its `shader_map.tsv`, `shader_facts.tsv`, `shader_pairs.tsv` and `pso_pairs.tsv` match the full split's, and both times.
+[`shader_files.tsv`](shader_files.tsv) names the 2 of 1,770 RomFS files that hold shaders (`File/CMN/Asset/FDataPackage/Master/0x38f972af.fdata`, `0x52482d03.fdata`). On a Windows PC, a full split of 1.0.2 with `DM_SPLIT_FILES` took 47.9 s (all 1,770 files read, 63,902 shaders) and a targeted split (`DM_SPLIT_TARGETED=1`) of the same build into a separate folder took 48.5 s (2 files read; it logged `targeted split: its tables are the profile's, byte for byte`). Its `shader_map.tsv`, `shader_facts.tsv`, `shader_pairs.tsv` and `pso_pairs.tsv` are the same as the full split's and the profile's (same SHA-256). The times are alike because these two files hold almost all of the data.
 
 ## Open
 
-- **One device only, on an earlier base.** The Nova is the only device it has run on. Everything above that is not a file fact or a measured fact is a guess or a sibling's value: the `mem_used` margin, `tex_flush_upload`, `vconv_range`.
-- **Frame rate (TODO for the device round).** 20 and 45 fps are offered and not run. At every cap: the median and slowest frame times and the 10-second game-speed check. So far 60, 30 and 40 were judged by eye, and only 40 has a median.
-- **Force maximum internal resolution (TODO for the device round).** Not run: the 3D size with it on (expected 1920x1080 in both modes), the GPU time in the camp and in a heavy battle, and the menu that used 0.86.
-- **Resolution scale.** On the earlier base it scaled no image of this game (`0 images scaled`: every 1920x1080 image carries NVN's IMAGE flag, which the scale declines). To be checked again on the current base.
-- **Fast Prepare.** No `shader_files.tsv` yet (above).
-- **System driver.** Not checked beyond the title menus, and the light-list fix does not apply there (above).
+- **One device only.** The Nova is the only device it has run on. Everything above that is not a file fact or a measured fact is a guess or a sibling's value: the `mem_used` margin, `tex_flush_upload`, `vconv_range`.
+- **Game speed** is judged by eye at every cap (no clock check).
+- **Force maximum internal resolution:** co-op, the 0.86 menu and heavy battles not run.
+- **Resolution scale.** No effect in the title (`0 images scaled`, no scale-up at 1.5x or 0.75x); gameplay with it not run.
+- **Light-list fix (`sb_gw`):** measured in the camp only; battles not measured.
+- **System driver.** Not run on this host.
 - Which of `main`'s 450 imports have no host hook (`swkbd`, `nfp` amiibo, `ngc` profanity filter, `account`, `aoc`, `HardwareOpus` decoders) has not been checked against the host's hook table.
 - The SDK-wide `sdk` rules (node area cut and 2 MiB region alignment) apply to this build (Builds). On the Nova with them in place the game loads a save into the Chapter 3 camp with the usual 3.14 GB heap, no heap-size failure and no address-region call in the log. No battle was run in that check.
 
 ## Found on this game
 
-- Buffer textures over storage buffer stores read a stale copy (a `docs/reference/rendering.md` entry that comes with the host commit that adds `tbuf_ssbo_copy`)
+- [Buffer textures over a storage buffer the GPU writes](../../../docs/reference/rendering.md#buffer-textures-over-a-storage-buffer-the-gpu-writes-android): the clustered light lists (`dev`'s entry; this game takes the same key).

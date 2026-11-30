@@ -48,11 +48,11 @@ tex_flush_upload	on
 vconv_range	on
 
 # ---- Rendering fix ----
-# PEANUTS: dynamic lights blinking from frame to frame in the camp and in battle: always on, a fix with no player setting (dm/games/README.md tbuf_ssbo_copy; README.md here;
-# docs/reference/rendering.md, "Buffer textures over storage buffer stores read a stale copy"). The clustered light-culling compute shader (afe3b29178c63f21) writes the light lists through a
-# storage buffer that the pixel shaders read as buffer textures; the host copies those lists on the GPU each frame. Measured on Turnip (T30, R8): one-frame dropouts 14 -> 0 and 4 -> 0, GPU cost
-# within 0.4 ms in the camp. Needs placed guest memory, so the system driver keeps the old behaviour. DM_VK_TBUF_GW_SSBO=0 overrides it (developer only)
-tbuf_ssbo_copy	on
+# PEANUTS: Android: dynamic lights blinking from frame to frame in the camp and in battle. The clustered light-culling compute shader (afe3b29178c63f21) stores each
+# cluster's light list through a storage buffer bound with a size, and the lit draws read the lists as buffer textures through an image binding in the same submission.
+# Read as the row image of the CPU's bytes they were an earlier frame's lists. On the Retroid Pocket Nova (Turnip T30), night camp, 20-second camera pans: 26 one-frame
+# light dropouts without the key, 0 with it (two clips), GPU time unchanged (README.md here). The same fix as Age of Calamity's. DM_VK_SB_GW still overrides it
+sb_gw	on
 
 # ---- Graphics settings ----
 # PEANUTS: "Force maximum internal resolution" (off by default: the game's own scale). The game always renders into a 1920x1080 window, Docked and Handheld alike, and draws
@@ -129,8 +129,8 @@ option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0x10c6154	299142
 option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0x10c9510	c8100054	1f2003d5
 option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0x10c9518	6b914239	2b008052
 # PEANUTS: frame rate. The launcher's frame limit list (FrameRateCaps.fpsModeCaps): Game owned, 60, 45, 40, 30, 20; 60 (the game's own rate) with nothing stored.
-# The host's frame limiter paces the game (DM_FPS_LIMIT). Run on the device, game speed judged by eye (no clock check): 60 (camp and tutorial, normal speed), 30 (normal speed),
-# 40 (39.9 fps, median 25.04 ms in a heavy scene, normal speed). TODO for the device round: 20 and 45, and the slowest frame and the 10-second game-speed check at every cap (README.md, Open)
+# The host's frame limiter paces the game (DM_FPS_LIMIT). Every cap measured on the Retroid Pocket Nova (Turnip T30, Docked, tutorial field, about 110 s each; median and
+# slowest frame times in README.md, Status); game speed normal at every cap, judged by eye (README.md, Open)
 fps_limit	60
 fps_modes	20,30,40,45,60
 

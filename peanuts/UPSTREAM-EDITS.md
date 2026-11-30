@@ -4434,10 +4434,11 @@ The profile (`010013C00E930000`, 1.0.30000) from Banana Native, run on a Retroid
 
 ### Fire Emblem Warriors: Three Hopes (010071F0143EA000) game profile (2026-11-30)
 
-Adds the Android game profile and generated shader tables for Fire Emblem Warriors: Three Hopes (1.0.2, `v131072`). Its `tbuf_ssbo_copy on` row needs the host commit that adds the key (dev ignores the row until it lands). Its restart option `DM_FEW3H_FULL_RES` uses dev's `option_patch` path unchanged.
+Adds the Android game profile and generated shader tables for Fire Emblem Warriors: Three Hopes (1.0.2, `v131072`). Its light-list fix uses `dev`'s key `sb_gw on` (no host change). Its restart option `DM_FEW3H_FULL_RES` uses dev's `option_patch` path unchanged.
 
 | File | Hunks | Change | Marker |
 |---|---|---|---|
 | `dm/games/010071F0143EA000/` (new: `game.tsv`, `README.md`, shader tables) + its row in `dm/games/README.md` | 1 | Peanuts-only profile for Fire Emblem Warriors: Three Hopes (`1.0.2`) | marked (`game.tsv`, `README.md`, row); generated tables allow-listed in `peanuts/upstream-unmarked.txt` |
+| `peanuts/tests/test_sb_gw.py` | 1 | Three Hopes added to the profiles the test expects to set `sb_gw on` | `PEANUTS` |
 
 Upstream candidate: yes (the game profile).
