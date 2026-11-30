@@ -27,6 +27,49 @@ Tested on 2026-10-28 with the registered update, all four DLC images and all 11,
 
 From a saved File 1, A passes the title, Main Story and file selection. Y skips an already-seen cutscene. Restart Chapter from the pause menu marks the chapter introduction as seen and lets Y skip its replay. Use A for the Ziggy card and Beep-0 dialogue, then the left stick to move the party. The profile's `pso_manifest.tsv` records the menus, introduction and first exploration pipelines.
 
+<!-- PEANUTS begin: Android -->
+## Android (Peanuts Native)
+
+### Status
+
+**Not yet run on a device with this host (`dev`); to re-check on device.** Earlier runs on the Retroid Pocket Nova used an older Peanuts host (0.1.8 base) with most of these keys. Nothing below is measured on `dev` yet.
+
+The launcher shows these settings for this game: Console mode (Handheld or Docked; the profile has no `op_mode` row), Resolution scale, Frame rate cap, and two game options (Game settings › Game; they apply at the next start): **Force maximum internal resolution** and **Disable depth of field**.
+
+- **Force maximum internal resolution (`DM_KB_FULL_RES`, off by default):** the game draws its 3D scene at 5/6 of its window (1066x600 in Handheld, 1600x900 in Docked). It reads that scale, the rodata float32 `0x3f555555` at `main+0x26e8268`, only with `ldr s0,[x8,#0x268]` at `main+0x760b20` (handheld) and `+0x760c74` (docked). With the option on, two `option_patch` words make both loads `fmov s0,#1.0`, so the 3D scene draws at the full window (1280x720 or 1920x1080). The loader checks each word before it writes. Not run on a device.
+- **Disable depth of field (`DM_KB_DOF_OFF`, off by default):** the game's graphics-preset flag byte `main+0x3285585` (stored by the apply callback `main+0xd2af20` as `dof == 0`) is read in one place, `main+0xa55938` `ldrb w8,[x8]`, before `cbnz w8, epilogue` (`main+0xa55944`) in the only caller of the depth-of-field renderer. With the option on, that load becomes `mov w8,#1`, so the game takes its own no-DoF path (as its shipped low preset does) and no depth-of-field pass runs. Off: no word is written.
+- **`alias_sync on`** ([`dm/games/README.md`](../README.md)): the ambient-occlusion chain of the lit pass packs 4 R8 texels in one RGBA8 texel (a 640x360 R8 and a 160x360 RGBA8 texture over one storage, 640-byte rows). The replay makes one image for each shape, so the lit pass sampled the raw, unblurred occlusion and cliff and brick faces showed dashes with an 8 window-pixel period. With the copy, on the earlier host (Turnip T30), the stripe amplitude at the cliff column went from 4.01 to 0.53 and at the lower cliff face from 2.87 to 0.25, with lighting and frame rate unchanged. The host support for this key is in a separate pull request; until it lands, `dev` ignores the row.
+- **`tbuf_store_copy on`:** the sky's compute shaders `38c757aa0b2d5dea` (binding 5) and `6df283f716e87420` (binding 2) store into storage texel buffers 32 bytes off the device's 64-byte alignment; an aligned scratch copy keeps the writes, so the sun colour and the lighting are not lost. The host support for this key is in a separate pull request; until it lands, `dev` ignores the row.
+- **Frame rate (`game_args -fpslimit 60`, `fps_limit 30`):** the game's maximum frame rate is "no limit" (`FLT_MAX`), which its present code maps to present interval 2: a fixed 30 fps. Its own `-fpslimit N` argument (parsed at `main+0xe8860c`) sets N as the maximum; above 30 it presents at interval 1 and paces itself with its CPU timer, so the host's frame limiter sets the rate. The Frame rate cap offers Game owned, 60, 45, 40, 30 and 20; the default is 30, the game's own rate. Never `-nofpslimit` (interval 0, black 3D in an earlier port). Game speed is time-based in an earlier port (the same at 55, 60 and 72 fps); not measured on this host.
+
+| Cap | Median frame time | Slowest frame time | Game speed |
+|---|---|---|---|
+| Game owned | TODO (device round) | TODO | TODO |
+| 60 | TODO (device round) | TODO | TODO |
+| 45 | TODO (device round) | TODO | TODO |
+| 40 | TODO (device round) | TODO | TODO |
+| 30 (default) | TODO (device round) | TODO | TODO |
+| 20 | TODO (device round) | TODO | TODO |
+
+- **Memory layout (Android only):** `patches.py` reserves 4 GB for Snowdrop's allocator (2 GB large allocations, 1 GB per slab class; it was 3 GB with 512 MB per slab class), and `game.tsv` carries `mem_reserve 0x180000000` (6 GB block) and `mem_alias 0x158000000` (5.375 GB). The two rows change together (alias at most the reservation minus 256 MB). Reason: Sparks of Hope, with the same allocator and the same cut shape, aborted in battle loads on the Retroid Pocket Nova when its 64 KB range filled (the slab source loops on `AllocateAddressRegion(4 GB)`, each refusal leaks an SDK node until the node area runs out). The size fields are read back at run time, so a larger slab range needs no other site. **iOS:** a single reservation is capped at 6 GB and 5 GB is the most proven on a phone, so this layout is not meant for iOS (the Mac/iOS values are 5 GB / 4.375 GB with the 3 GB cut).
+
+### Tested on
+
+Retroid Pocket Nova: Qualcomm QCS8550 / Adreno 740, 8 GB RAM, Android 13, Turnip T30. **To re-check on device** with this host.
+
+### Builds
+
+- `v589824` (1.9.589692): `main=3b39e0c06b8841f1baf0ea4d54286bfe`, `subsdk0=3758eb95355911f578cd54846e006a5a`, `sdk=9de92bad67c4150268943ab4843ace65`. The only build of this profile; the `option_patch` rows name this `main`.
+
+### Open on Android
+
+- Frame times and game speed per cap (table above): not measured on `dev`. Until they are, every cap is unmeasured.
+- Resolution scale: its effect on this game is to be measured (not tried on the earlier host).
+- Force maximum internal resolution and Disable depth of field: not run on a device (3D size, GPU time, picture).
+- Memory: the 6 GB layout is Android only; battles and later worlds with it are to be checked.
+- The pipeline keys (`vk_pipelines.keys`) per driver from a fresh cache, and a log (Settings › Share log).
+<!-- PEANUTS end -->
+
 ## iOS build
 
 The NSP script produces the unsigned `MarioRabbidsKingdomBattle.ipa` (about 5 GB), with the update, all four supplied DLC images and 14,143 iOS Metal libraries (11,625 stages plus variants). It has not been installed or tested on an iOS device.
