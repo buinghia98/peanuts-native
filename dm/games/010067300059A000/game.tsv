@@ -40,7 +40,7 @@ depth_mode	zero
 # ---- Rendering ----
 # PEANUTS: the sky compute shaders 38c757aa0b2d5dea (binding 5, 208 B) and 6df283f716e87420 (binding 2, 32 B) store into storage texel buffers 32 bytes off the 64-byte offset alignment of the device: stored through an aligned scratch copy, so the sun colour is written and the lighting is not lost; DM_VK_TBUF_STORE_COPY=0/1 overrides
 tbuf_store_copy	on
-# PEANUTS: Android linear alias sync on by default. The ambient-occlusion chain packs 4 R8 texels in one RGBA8 texel (640x360 R8 and 160x360 RGBA8 sharing one storage, 640-byte rows); the replay makes one image for each shape, so the lit pass read the raw unblurred occlusion and cliff / brick faces showed dashes with an 8 window-pixel period. Device evidence R16 (Retroid Pocket Nova, Turnip T30, DM_VK_ALIAS_SYNC=1): stripe amplitude at the cliff column 4.01 -> 0.53 and at the lower cliff face 2.87 -> 0.25, lighting and frame rate unchanged, 0 FATAL. DM_VK_ALIAS_SYNC=0 turns it off for an A/B.
+# PEANUTS: Android linear alias sync on by default. The ambient-occlusion chain packs 4 R8 texels in one RGBA8 texel (640x360 R8 and 160x360 RGBA8 sharing one storage, 640-byte rows); the replay makes one image for each shape, so the lit pass read the raw unblurred occlusion and cliff / brick faces showed dashes with an 8 window-pixel period. On the Retroid Pocket Nova (Turnip T30, DM_VK_ALIAS_SYNC=1): stripe amplitude at the cliff column 4.01 -> 0.53 and at the lower cliff face 2.87 -> 0.25, lighting and frame rate unchanged, 0 FATAL. DM_VK_ALIAS_SYNC=0 turns it off for an A/B.
 alias_sync	on
 
 # ---- Frame rate ----
@@ -50,7 +50,7 @@ game_args	-fpslimit 60
 fps_limit	30
 
 # ---- Options ----
-# PEANUTS: "Force maximum internal resolution". The game reads its 3D scale, the rodata float32 5/6 (0x3f555555) at main+0x26e8268, only with ldr s0,[x8,#0x268] (006942bd) at main+0x760b20 (handheld) and +0x760c74 (docked) of build 3b39e0c0. The option makes both loads fmov s0,#1.0 (00102e1e), so the 3D scene draws at the full window (1280x720 handheld, 1920x1080 docked) instead of 5/6 (1066x600 / 1600x900). Default off: no word is written. Not yet run on a device.
+# PEANUTS: "Force maximum internal resolution". The game reads its 3D scale, the rodata float32 5/6 (0x3f555555) at main+0x26e8268, only with ldr s0,[x8,#0x268] (006942bd) at main+0x760b20 (handheld) and +0x760c74 (docked) of build 3b39e0c0. The option makes both loads fmov s0,#1.0 (00102e1e), so the 3D scene draws at the full window (1280x720 handheld, 1920x1080 docked) instead of 5/6 (1066x600 / 1600x900). Default off: no word is written.
 option	DM_KB_FULL_RES	Force maximum internal resolution	Draws the 3D scene at the full game window (1280x720 in Handheld mode, 1920x1080 in Docked mode) instead of the game's own 5/6 scale. Sharper picture, more GPU work.	restart
 option_patch	DM_KB_FULL_RES	3b39e0c06b8841f1baf0ea4d54286bfe	0x760b20	006942bd	00102e1e
 option_patch	DM_KB_FULL_RES	3b39e0c06b8841f1baf0ea4d54286bfe	0x760c74	006942bd	00102e1e

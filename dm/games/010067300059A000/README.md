@@ -44,19 +44,19 @@ The launcher shows these settings for this game: Console mode (Handheld or Docke
 
 | Cap | Median frame time | Slowest frame time | Game speed |
 |---|---|---|---|
-| Game owned (60: `-fpslimit 60`) | 16.71 ms | 28.24 ms | 1.0x |
-| 60 | 16.70 ms | 39.46 ms | 1.0x |
-| 45 | 22.22 ms | 23.45 ms | 1.0x |
-| 40 | 25.00 ms | 26.37 ms | 1.0x |
-| 30 (default) | 33.40 ms | 33.85 ms | 1.0x |
-| 20 | 50.10 ms | 50.90 ms | 1.0x |
+| Game owned (60: `-fpslimit 60`) | 16.71 ms | 28.24 ms | 0.998 |
+| 60 | 16.70 ms | 39.46 ms | 1.000 (reference) |
+| 45 | 22.22 ms | 23.45 ms | 0.998 |
+| 40 | 25.00 ms | 26.37 ms | 0.999 |
+| 30 (default) | 33.40 ms | 33.85 ms | 0.998 |
+| 20 | 50.10 ms | 50.90 ms | 0.994 |
 
-Measured over about 110 s per cap in World 1-1 exploration with the stick and the camera moving (Docked, both options off; GPU time 7.2-7.8 ms at every cap). Game speed: a 3-second walk from one spot lands in the same place at 60 and at 30, so the game steps by elapsed time; 45, 40 and 20 have steady frame times on the same time-based stepping.
+Measured over about 110 s per cap in World 1-1 exploration with the stick and the camera moving (Docked, both options off; GPU time 7.2-7.8 ms at every cap). Game speed is the period of a full camera turn at 60 divided by the period at the cap: the right stick is held for 14 s, the screen is recorded in real time, and the time between returns to the same view is measured (about 0.5 % resolution; the camera is game logic, but other systems are not timed). A game that steps by frame would give 0.75 at 45, 0.67 at 40, 0.50 at 30 and 0.33 at 20. Every cell is 1.00 within 0.6 %. Game owned was measured in its own run (it runs at the 60 pace).
 
 - **Memory peak (RAM use):** 2.17 GiB (`VmHWM` of the game process, 2,275,964 kB; options off); 2.05 GiB with Force maximum internal resolution on.
 - **10-minute play log:** 10 min 16 s of World 1-1 exploration with Force maximum internal resolution on at 30 fps: median 33.40 ms, slowest 35.12 ms, GPU 9.1 ms, no hang or crash. The log is attached to the pull request.
 
-- **Memory layout (Android only):** `patches.py` reserves 4 GB for Snowdrop's allocator (2 GB large allocations, 1 GB per slab class; it was 3 GB with 512 MB per slab class), and `game.tsv` carries `mem_reserve 0x180000000` (6 GB block) and `mem_alias 0x158000000` (5.375 GB). The two rows change together (alias at most the reservation minus 256 MB). Reason: Sparks of Hope, with the same allocator and the same cut shape, aborted in battle loads on the Retroid Pocket Nova when its 64 KB range filled (the slab source loops on `AllocateAddressRegion(4 GB)`, each refusal leaks an SDK node until the node area runs out). The size fields are read back at run time, so a larger slab range needs no other site.
+- **Memory layout (changed for Android; the rows are not platform-gated; Mac and iOS not re-run):** `patches.py` reserves 4 GB for Snowdrop's allocator (2 GB large allocations, 1 GB per slab class; it was 3 GB with 512 MB per slab class), and `game.tsv` carries `mem_reserve 0x180000000` (6 GB block) and `mem_alias 0x158000000` (5.375 GB). The two rows change together (alias at most the reservation minus 256 MB). Reason: Sparks of Hope, with the same allocator and the same cut shape, aborted in battle loads on the Retroid Pocket Nova when its 64 KB range filled (the slab source loops on `AllocateAddressRegion(4 GB)`, each refusal leaks an SDK node until the node area runs out). The size fields are read back at run time, so a larger slab range needs no other site.
 
 ### Tested on
 
@@ -69,8 +69,7 @@ Retroid Pocket Nova: Qualcomm QCS8550 / Adreno 740, 8 GB RAM (7.36 GB visible to
 ### Open on Android
 
 - Resolution scale: no effect on this game's 3D scene. At 1.5x and at 0.75x the scene's 1920x1080 targets go back to 1x at their first frames (`res scale: x1.50, 5 images scaled 54.7 MiB; passes per frame 3.0 scaled / 50.2 at 1x; scale-downs 4 [pass mix 1, fetch mix 3]`); only small side targets stay scaled, and the picture is the same. The size of the 3D scene comes from Console mode and Force maximum internal resolution.
-- Game speed at 45, 40 and 20: the walk check was not clear in the narrow area (party stopped at a ledge); time-based stepping is shown at 60 and 30.
-- Memory: the 6 GB layout is Android only; battles and later worlds with it are to be checked (only World 1-1 exploration was run).
+- Memory: the 6 GB layout is changed for Android (the rows are not platform-gated; Mac and iOS not re-run); battles and later worlds with it are to be checked (only World 1-1 exploration was run).
 - Qualcomm's own driver: not run on this host.
 - The `vk_pipelines.keys` of the Turnip T30 run (from an empty cache) and the log are attached to the pull request.
 <!-- PEANUTS end -->
