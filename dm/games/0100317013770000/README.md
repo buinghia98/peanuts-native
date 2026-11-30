@@ -29,6 +29,51 @@ To drive the Mac test, set `DM_GAME=0100317013770000`, use the rewritten `patche
 
 Game files, logs and analysis stay beside the NSPs, in `0100317013770000_build` and `0100317013770000-work`.
 
+<!-- PEANUTS begin: Android -->
+## Android (Peanuts Native)
+
+### Status
+
+**Not yet run on a device with this host (`dev`); to re-check on device.** Earlier runs on the Retroid Pocket Nova used an older Peanuts host (0.1.8 base) with the same keys: boot, the opening exploration, battle entries and normal play, with the shade lit and no battle-load abort. Nothing below is measured on `dev` yet.
+
+The launcher shows these settings for this game: Console mode (locked to Handheld by `op_mode handheld`), Resolution scale, Frame rate cap, and the game option **Force maximum internal resolution** (Game settings › Game; it applies at the next start).
+
+- **`op_mode handheld`:** the Retroid Pocket Nova is a handheld. Docked, the coins draw with wrong colours (GitHub issue #483, correct in handheld). `DM_OPMODE=1` is the docked A/B.
+- **Force maximum internal resolution (`DM_SOH_FULL_RES`, off by default):** the game draws its 3D scene at a fixed 5/6 of its window. The float 5/6 (`0x3f555555`) is built by `movz w8,#0x5555` / `movk w8,#0x3f55,lsl #16` at `main+0x3366448` / `+0x336644c` (handheld) and `+0x33664a0` / `+0x33664a4` (docked). With the option on, four `option_patch` words make both pairs build 1.0, so the 3D scene draws at the full window (1280x720 in Handheld). The loader checks each word before it writes. On the earlier host the handheld pair gave a 1280x720 3D scene, the shade stayed lit and the GPU time went up by about 0.5 ms.
+- **`alias_sync on`** ([`dm/games/README.md`](../README.md)): the ambient chain of the lit shaders packs 4 R8 texels in one RGBA8 texel (640x360 R8 and 160x360 RGBA8, one storage, 640-byte rows). The replay makes one image for each shape, so the R8 occlusion input read 0 and shade drew near-black on the Retroid Pocket Nova (Turnip T30); with the copy, near-black in the shade band went from 48-78 % to 0.0-0.1 % and the frame rate did not change. The host support for this key is in a separate pull request; until it lands, `dev` ignores the row.
+- **`tbuf_store_copy on`:** compute stores into storage texel buffers at an offset the device cannot view (the `[RED]` unaligned texel buffer lines, offset 0xff20, alignment 64) go through an aligned scratch copy. On the earlier host: 0 refused copies and 0 `[RED]` lines in a save, a new game and a battle. The host support for this key is in a separate pull request; until it lands, `dev` ignores the row.
+- **Frame rate (`game_args -fpslimit 60`, `fps_limit 30`):** the game limits itself to 30 fps (present interval 2). `-fpslimit 60` is the game's own command-line argument (parsed at `main+0x281e14..0x281e90`): with it the game presents at interval 1 and its clock runs at 1/60 s, so the host's frame limiter sets the rate. The Frame rate cap offers Game owned, 60, 45, 40, 30 and 20; the default is 30, the game's own rate. Never `-nofpslimit` (black 3D in an earlier port). On the earlier host, 30 ran with even 33.4 ms intervals and 60 ran at 59.8-60.0 fps with the same walk end position (game speed equal).
+
+| Cap | Median frame time | Slowest frame time | Game speed |
+|---|---|---|---|
+| Game owned | TODO (device round) | TODO | TODO |
+| 60 | TODO (device round) | TODO | TODO |
+| 45 | TODO (device round) | TODO | TODO |
+| 40 | TODO (device round) | TODO | TODO |
+| 30 (default) | TODO (device round) | TODO | TODO |
+| 20 | TODO (device round) | TODO | TODO |
+
+- **Memory layout (Android only):** `patches.py` cuts Snowdrop's ranges to 4 GB in total (2 GB large allocations, 1 GB for 512 KB pages, 1 GB for 64 KB pages; `+0x1642c8` 1 GB, `+0x1642fc` and `+0x164308` 4 GB), and `game.tsv` carries `mem_reserve 0x180000000` (6 GB block) and `mem_alias 0x158000000` (5.375 GB). Both memory rows change together: `mem_init_once` needs the alias to be at most the reservation minus 256 MB. Reason: on the Retroid Pocket Nova two battle loads aborted (`nn::diag` at `sdk+0x16ba48`) after the 512 MB 64 KB range filled; the slab source then asks `AllocateAddressRegion(4 GB)` in a loop that cannot succeed in the alias region, each refusal leaks an SDK node and the 62 MB node area runs out. The size fields, the free path and the one size getter (`+0x166da0`) derive their values at run time. On the earlier host: boot, battle entries and normal play with no battle-load abort. **iOS:** a single reservation is capped at 6 GB and 5 GB is the most proven on a phone, so this layout is not meant for iOS (the Mac/iOS values were 5 GB / 4.375 GB with the 3 GB cut).
+
+### Tested on
+
+Retroid Pocket Nova: Qualcomm QCS8550 / Adreno 740, 8 GB RAM, Android 13, Turnip T30. **To re-check on device** with this host.
+
+### Builds
+
+- `v393216` (1.6.2225577): `main=5b76a43b231e0640521ac66203f7c178`, `sdk=43211771ed39e7fcef03d88e27091831`. The only build of this profile; the `option_patch` rows name this `main`.
+
+### Open on Android
+
+- Frame times and game speed per cap (table above): not measured on `dev`. Until they are, every cap is unmeasured.
+- Resolution scale: its effect on this game is to be measured. On the earlier host `DM_RES_SCALE=1.5` did nothing (the G-buffer fetch keeps the lit G-buffers at 1x).
+- Force maximum internal resolution on `dev`: the 3D size, the GPU time and the shade at 1280x720. The docked pair is not run on a device.
+- Docked: the coin colours (#483) and the 1920x1080 window; `op_mode handheld` stays until a docked run is clean.
+- Memory: the 6 GB layout is Android only; whether 1 GB for the 64 KB range is enough for later worlds is not known. Later worlds are not run on any platform.
+- The pipeline keys (`vk_pipelines.keys`) per driver from a fresh cache, and a log (Settings › Share log).
+- Qualcomm's own driver: on the earlier host it drew the 3D scene wrong; not run on `dev`.
+<!-- PEANUTS end -->
+
 ## iOS build
 
 The NSP script produced `MarioRabbidsSparksOfHope.ipa` (9.8 GB) on 2026-10-27, containing the registered update, all seven DLC packages and 23,280 iOS shader libraries. The app is unsigned, for the user to sideload. It has not been installed or tested on an iOS device.

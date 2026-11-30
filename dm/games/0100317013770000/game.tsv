@@ -23,8 +23,9 @@ zip_store	.sdfdata:.sdftoc:.metallib
 
 # ---- Memory ----
 # 5 GB guest layout: Snowdrop commits pages within a 3 GB address region (patches.py), beside the SDK's 62 MB node area (sdk_patches.py) and a 10 MB C-library heap.
-mem_reserve	0x140000000
-mem_alias	0x118000000
+# PEANUTS: Android layout: 6 GB guest block, 5.375 GB alias region, Snowdrop's address region 4 GB = 2 GB large + 1 GB 512 KB pages + 1 GB 64 KB pages (patches.py); the Mac/iOS values above were 5 GB / 4.375 GB / 3 GB. Android only: iOS caps one reservation at 6 GB and has proven 5 GB. Both rows change together (alias <= reserve - 256 MB); see README.md, Memory layout.
+mem_reserve	0x180000000
+mem_alias	0x158000000
 mem_stack	0x10000000
 app_pool	0xCD500000
 # the NPDM declares 16 MB of system resource
@@ -33,6 +34,29 @@ sys_resource	0x1000000
 # ---- Shader split ----
 shader_groups	/moria/=moria
 shader_note	Mario + Rabbids® Sparks of Hope shaders (provisional profile)
+
+# ---- Operation mode ----
+# PEANUTS: handheld for the Retroid Pocket Nova (a handheld). Docked, the coins draw with wrong colours (GitHub issue #483, correct in handheld), and handheld is expected to be the lighter mode (not measured). Not validated on the Mac, which ran docked; docked stays available as an A/B through DM_OPMODE.
+op_mode	handheld
+
+# ---- Rendering ----
+# PEANUTS: Android linear alias sync on by default. The ambient chain packs 4 R8 texels in one RGBA8 texel (640x360 R8 / 160x360 RGBA8 over one storage); without the copy the lit shaders' occlusion input reads 0 and shade draws near-black (Retroid Pocket Nova, Turnip T30: shade-band near-black 48-78 % off, 0.0-0.1 % on). DM_VK_ALIAS_SYNC=0 turns it off for an A/B.
+alias_sync	on
+# PEANUTS: the `[RED]` unaligned storage texel buffer lines on Android (offset 0xff20, alignment 64): a compute dispatch's stores there go through an aligned scratch copy so the writes are kept; DM_VK_TBUF_STORE_COPY=0/1 overrides
+tbuf_store_copy	on
+
+# PEANUTS: "Force maximum internal resolution". The game draws its 3D scene at a fixed 5/6 of its window: the float 0x3f555555 is built by movz w8,#0x5555 / movk w8,#0x3f55,lsl #16 at main+0x3366448 / +0x336644c (handheld) and +0x33664a0 / +0x33664a4 (docked) of build 5b76a43b. The option makes both pairs build 1.0 (0x3f800000: movz w8,#0 / movk w8,#0x3f80,lsl #16), so the 3D scene draws at the full window (1280x720 handheld). Default off: no word is written. The handheld pair passed on the Retroid Pocket Nova as the earlier DM_MRSOH_3D_FULL option; not yet run on this host.
+option	DM_SOH_FULL_RES	Force maximum internal resolution	Draws the 3D scene at the full game window (1280x720 in Handheld mode) instead of the game's own 5/6 scale. Sharper picture, more GPU work.	restart
+option_patch	DM_SOH_FULL_RES	5b76a43b231e0640521ac66203f7c178	0x3366448	a8aa8a52	08008052
+option_patch	DM_SOH_FULL_RES	5b76a43b231e0640521ac66203f7c178	0x336644c	a8eaa772	08f0a772
+option_patch	DM_SOH_FULL_RES	5b76a43b231e0640521ac66203f7c178	0x33664a0	a8aa8a52	08008052
+option_patch	DM_SOH_FULL_RES	5b76a43b231e0640521ac66203f7c178	0x33664a4	a8eaa772	08f0a772
+
+# ---- Frame rate ----
+# PEANUTS: FPS limit. The game's own limit is 30 (present interval 2). `-fpslimit 60` on its command line (parsed at main+0x281e14..0x281e90 of build 5b76a43b...) lets it present at interval 1 with its own clock at 1/60 s; its speed was equal at 30/43/60 fps in the old port's walk probe. Never -nofpslimit (black 3D in the old port) and no -preset.
+game_args	-fpslimit 60
+# PEANUTS: the host's frame limiter holds the rate the launcher's Frame rate cap picks (Game owned, 60, 45, 40, 30, 20; live from the in-game panel); default 30 = the game's own rate. Per-cap frame times: README.md, to be measured.
+fps_limit	30
 
 # ---- Input ----
 # Movement and camera use both sticks.
