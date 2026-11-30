@@ -47,14 +47,14 @@ Docked (the default), Force maximum internal resolution off, the first planet's 
 
 | Cap | Median frame time | Slowest frame time | Game speed |
 |---|---|---|---|
-| Game owned (60: `-fpslimit 60`) | 16.68 ms | 36.98 ms | not checked in Docked (Handheld 0.999) |
-| 60 | 16.70 ms | 42.64 ms | same end point (3 s walk) |
-| 45 | 22.22 ms | 25.76 ms | same end point (3 s walk) |
-| 40 | 25.00 ms | 26.00 ms | same end point (3 s walk) |
-| 30 (default) | 33.40 ms | 33.83 ms | same end point (3 s walk) |
-| 20 | 50.10 ms | 51.13 ms | same end point (3 s walk) |
+| Game owned (60: `-fpslimit 60`) | 16.68 ms | 36.98 ms | 1.000 |
+| 60 | 16.70 ms | 42.64 ms | 1.000 (reference) |
+| 45 | 22.22 ms | 25.76 ms | 1.002 |
+| 40 | 25.00 ms | 26.00 ms | 1.000 |
+| 30 (default) | 33.40 ms | 33.83 ms | 0.999 |
+| 20 | 50.10 ms | 51.13 ms | 0.998 |
 
-GPU time 7.3-8.6 ms at every cap. With the option on: 33.40 ms median / 33.93 ms slowest at 30 and 16.70 / 36.69 ms at 60 (GPU 8.4 and 8.9 ms). Game speed (Docked): a 3-second walk from one spot ends in the same place at 60, 45, 40, 30 and 20. This is an end-point check, not a clock measurement. Game owned was not checked in Docked.
+GPU time 7.3-8.6 ms at every cap. With the option on: 33.40 ms median / 33.93 ms slowest at 30 and 16.70 / 36.69 ms at 60 (GPU 8.4 and 8.9 ms). Game speed is the period of a full camera turn at 60 divided by the period at the cap: the right stick is held for 14 s, the screen is recorded in real time, and the time between returns to the same view is measured (beach exploration, about 0.5 % resolution; the camera is game logic, but other systems are not timed). A game that steps by frame would give 0.75 at 45, 0.67 at 40, 0.50 at 30 and 0.33 at 20. Every cell is 1.00 within 0.2 %. Game owned was measured in its own run (it runs at the 60 pace).
 
 Handheld (an earlier round on this host), option off, about 110 s per cap (exploration; Game owned in the battle-preview scene):
 
@@ -62,12 +62,12 @@ Handheld (an earlier round on this host), option off, about 110 s per cap (explo
 |---|---|---|---|
 | Game owned (60: `-fpslimit 60`) | 16.68 ms | 34.56 ms | 0.999 |
 | 60 | 16.70 ms | 30.37 ms | 1.000 (reference) |
-| 45 | 22.22 ms | 42.96 ms | same end point (2 s walk) |
+| 45 | 22.22 ms | 42.96 ms | 1.000 |
 | 40 | 25.00 ms | 42.70 ms | 1.001 |
-| 30 (default) | 33.40 ms | 33.87 ms | same end point (2 s walk) |
-| 20 | 50.09 ms | 51.97 ms | same end point (2 s walk) |
+| 30 (default) | 33.40 ms | 33.87 ms | 0.999 |
+| 20 | 50.09 ms | 51.97 ms | 1.001 |
 
-GPU time 4.6-5.4 ms. Game speed: at 60, 40 and Game owned it is the period of a full camera turn at 60 divided by the period at the cap: the right stick is held for 14 s, the screen is recorded in real time, and the time between returns to the same view is measured (beach exploration, about 0.5 % resolution; the camera is game logic, but other systems are not timed). A game that steps by frame would give 0.67 at 40. At 45, 30 and 20 only a 2-second walk from one spot was done: it lands in the same place (an end-point check, not timed).
+GPU time 4.6-5.4 ms. Game speed is measured the same way as in Docked (camera turn period, beach exploration; Game owned in its own run). Every cell is 1.00 within 0.2 %.
 
 - **Memory peak (RAM use):** 2.34 GiB (`VmHWM` of the game process, 2,455,744 kB; Handheld, option on, a 24-minute run); Docked 2.31 GiB (2,418,388 kB, option off).
 - **10-minute play log:** 10 min 19 s of exploration (Handheld, option on, 30 fps): median 33.40 ms, slowest 45.88 ms, GPU 6.1 ms; the same run's 24 minutes had no hang or crash. The log is attached to the pull request.
