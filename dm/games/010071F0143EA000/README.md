@@ -5,7 +5,7 @@ Update 1.0.2 (v131072) over the base game v0, with its DLC stub (`010071F0143EB0
 
 ## Status
 
-Update 1.0.2 boots and plays on a Retroid Pocket Nova with this host (`dev`), Turnip T30, Docked (the default: the profile has no `op_mode`): the title and its menus, a new game, the opening movie, the prologue dialogue, the tutorial field at night and the Chapter 3 camp at night (from a save). Earlier runs on an older Peanuts host (0.1.8 base) also covered one player's route of about 21 minutes, Turnip R8, and the title menus on the system Qualcomm driver. The profile was written from a survey of the game files and a PC shader split, and the game was packed on a Windows PC (`pack_android.py`).
+Update 1.0.2 boots and plays on a Retroid Pocket Nova with this host (`dev`), Turnip T30, Docked (the default: the profile has no `op_mode`): the title and its menus, a new game, the opening movie, the prologue dialogue, the tutorial field at night and the Chapter 3 camp at night (from a save). Earlier runs on an older Peanuts host (0.1.8 base) also covered one player's route of about 21 minutes, Turnip R8. On Qualcomm's own (system) driver the shadows draw broken and flicker (Open). The profile was written from a survey of the game files and a PC shader split, and the game was packed on a Windows PC (`pack_android.py`).
 
 Frame rate on the Retroid Pocket Nova, Docked, the tutorial field at night with the left stick and the camera moving, about 110 s per cap:
 
@@ -30,7 +30,7 @@ The run-time keys other than `sb_gw` are taken from a sibling profile or guessed
 
 ## Tested on
 
-Retroid Pocket Nova: Qualcomm QCS8550 / Adreno 740, 8 GB RAM (7.36 GB visible to Android), Android 13. Driver: Turnip Adreno Driver T30 (Mesa 26.3.0-T30, Vulkan 1.4.359). Qualcomm's own driver was not run on this host.
+Retroid Pocket Nova: Qualcomm QCS8550 / Adreno 740, 8 GB RAM (7.36 GB visible to Android), Android 13. Driver: Turnip Adreno Driver T30 (Mesa 26.3.0-T30, Vulkan 1.4.359). Qualcomm's own (system) driver: also run on the Nova, all three games. The shadows draw broken and flicker. This is not fixed. Turnip T30 draws them correctly.
 
 ## Builds
 
@@ -71,12 +71,12 @@ Left out on purpose: no `aspect`, `aspect_plan` or `variant` rows (the default 1
 - **Cause.** The clustered light-culling compute shader `afe3b29178c63f21` (23x13x16 groups, local size 64; binding 5, a read-write storage buffer bound with a size) writes the light lists each frame, and the pixel shaders read them as buffer textures through row-wrap images. The row images came from the CPU's stale bytes, because only texel buffer writes counted as GPU writes. Evidence: skipping that one dispatch (`DM_VK_DISPATCH_SKIP_KEY`) stopped the blinking (0 dropout frames against 20), and no draw-stage shader binds the lists as a storage buffer. `DM_VK_TBUF=0` removes the lights, `DM_VK_WORKER=0` changes nothing.
 - **Fix.** The light culling uses `dev`'s profile key `sb_gw on` ([Buffer textures over a storage buffer the GPU writes](../../../docs/reference/rendering.md#buffer-textures-over-a-storage-buffer-the-gpu-writes-android); Hyrule Warriors: Age of Calamity has the same light culling and the same key): the stores of a storage buffer bound with a size count as pending GPU writes, so the lit draws read the lists through a copy the GPU makes. No host change and no player setting. `DM_VK_SB_GW=0` or `1` (a developer's override) wins over the key.
 - **Measured.** Retroid Pocket Nova, Turnip T30, the Chapter 3 camp at night next to a lit brazier and tents, 20-second clips while the camera pans, one-frame light dropouts counted per clip (a frame whose warm-pixel count is below 60 % of both neighbours): `sb_gw` off 26 dropouts; `sb_gw` on 0 and 0 (two clips). With `sb_gw` on: about 2 buffer textures (1.7 MB) copied on the GPU each frame, and GPU time 7.65-7.67 ms against 7.60 ms with `sb_gw` off. The log shows `tbuf gw: texture ID ... (1665280 bytes) ... through a copy the GPU makes`.
-- **System driver.** Not run on this host.
+- **System driver.** On Qualcomm's own driver the shadows draw broken and flicker (Open). This fix was not checked on its own there.
 - **Open.** Battles under `sb_gw` and its cost over the whole game are not measured (only the camp). The `[RED] vk: texture ID ... beyond the table` line once per run after the camp loads is a separate lead, not tied to this.
 
 ## Prewarm seed
 
-The profile has no `vk_prewarm.bin`: the maintainer builds the seed. The `vk_pipelines.keys` of a Turnip T30 run on this host, from an empty pipeline cache (the title, a new game, the opening movie, the prologue dialogue, the tutorial field and every cap), is attached to the pull request as `010071F0143EA000-turnip-T30.vk_pipelines.keys`. The first run from the empty cache did not hang.
+The profile has no `vk_prewarm.bin`: the maintainer builds the seed. The `vk_pipelines.keys` of a Turnip T30 run on this host, from an empty pipeline cache (the title, a new game, the opening movie, the prologue dialogue, the tutorial field and every cap), is attached to the pull request as `010071F0143EA000-turnip-T30.vk_pipelines.keys`. The keys file is for Turnip T30 only: there is no log or keys file from the system driver yet. The first run from the empty cache did not hang.
 
 ## Fast Prepare
 
@@ -88,7 +88,7 @@ The profile has no `vk_prewarm.bin`: the maintainer builds the seed. The `vk_pip
 - **Force maximum internal resolution:** co-op, the 0.86 menu and heavy battles not run.
 - **Resolution scale.** No effect in the title (`0 images scaled`, no scale-up at 1.5x or 0.75x); gameplay with it not run.
 - **Light-list fix (`sb_gw`):** measured in the camp only; battles not measured.
-- **System driver.** Not run on this host.
+- **System driver.** On the Nova, the shadows draw broken and flicker. This is not fixed. Turnip T30 draws them correctly.
 - Which of `main`'s 450 imports have no host hook (`swkbd`, `nfp` amiibo, `ngc` profanity filter, `account`, `aoc`, `HardwareOpus` decoders) has not been checked against the host's hook table.
 - The SDK-wide `sdk` rules (node area cut and 2 MiB region alignment) apply to this build (Builds). On the Nova with them in place the game loads a save into the Chapter 3 camp with the usual 3.14 GB heap, no heap-size failure and no address-region call in the log. No battle was run in that check.
 
