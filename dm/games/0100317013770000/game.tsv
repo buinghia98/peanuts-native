@@ -47,7 +47,7 @@ option_patch	DM_SOH_FULL_RES	5b76a43b231e0640521ac66203f7c178	0x336644c	a8eaa772
 option_patch	DM_SOH_FULL_RES	5b76a43b231e0640521ac66203f7c178	0x33664a0	a8aa8a52	08008052
 option_patch	DM_SOH_FULL_RES	5b76a43b231e0640521ac66203f7c178	0x33664a4	a8eaa772	08f0a772
 
-# PEANUTS: Background pipelines off on Turnip: a cold battle-preview load lost the GPU in 5 of 5 runs with it on, 0 of 7 with it off (README.md, Open on Android: first start without a pipeline cache)
+# PEANUTS: Background pipelines off on Turnip: 5 of 5 cold battle-preview starts lost the GPU with it on, 0 hangs in 7 with it off (README.md, Open on Android: first start without a pipeline cache)
 recommend	driver.id=18	pso_async=off
 
 # ---- Frame rate ----
