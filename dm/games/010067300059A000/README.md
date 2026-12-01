@@ -32,7 +32,7 @@ From a saved File 1, A passes the title, Main Story and file selection. Y skips 
 
 ### Status
 
-Run on a Retroid Pocket Nova with this host (`dev` plus the host pull requests this profile depends on), Turnip T30, Docked (the launcher's default for this game): language and title menus, a new File 1, the opening movie, the World 1-1 introduction and about 40 minutes of World 1-1 exploration with the left stick and the camera moving, in six runs. The Console mode row switches the running game to Handheld and back (GPU time 7.8 to 4.0 ms at 60 fps).
+Run on a Retroid Pocket Nova with this host (`dev` plus the host pull requests this profile depends on), Turnip T30, Docked (the launcher's default for this game): language and title menus, a new File 1, the opening movie, the World 1-1 introduction and about 40 minutes of World 1-1 exploration with the left stick and the camera moving, in six runs. The Console mode row switches the running game to Handheld and back (GPU time 7.8 to 4.0 ms at 60 fps). On Qualcomm's own (system) driver the shadows draw broken and flicker (see Open on Android).
 
 The launcher shows these settings for this game: Console mode (Handheld or Docked; the profile has no `op_mode` row), Resolution scale, Frame rate cap, and two game options (Game settings › Game; they apply at the next start): **Force maximum internal resolution** and **Disable depth of field**.
 
@@ -60,7 +60,7 @@ Measured over about 110 s per cap in World 1-1 exploration with the stick and th
 
 ### Tested on
 
-Retroid Pocket Nova: Qualcomm QCS8550 / Adreno 740, 8 GB RAM (7.36 GB visible to Android), Android 13. Driver: Turnip Adreno Driver T30 (Mesa 26.3.0-T30, Vulkan 1.4.359). Qualcomm's own driver was not run on this host.
+Retroid Pocket Nova: Qualcomm QCS8550 / Adreno 740, 8 GB RAM (7.36 GB visible to Android), Android 13. Driver: Turnip Adreno Driver T30 (Mesa 26.3.0-T30, Vulkan 1.4.359). Qualcomm's own (system) driver: also run on the Nova, all three games. The shadows draw broken and flicker. This is not fixed. Turnip T30 draws them correctly.
 
 ### Builds
 
@@ -70,8 +70,8 @@ Retroid Pocket Nova: Qualcomm QCS8550 / Adreno 740, 8 GB RAM (7.36 GB visible to
 
 - Resolution scale: no effect on this game's 3D scene. At 1.5x and at 0.75x the scene's 1920x1080 targets go back to 1x at their first frames (`res scale: x1.50, 5 images scaled 54.7 MiB; passes per frame 3.0 scaled / 50.2 at 1x; scale-downs 4 [pass mix 1, fetch mix 3]`); only small side targets stay scaled, and the picture is the same. The size of the 3D scene comes from Console mode and Force maximum internal resolution.
 - Memory: the 6 GB layout is changed for Android (the rows are not platform-gated; Mac and iOS not re-run); battles and later worlds with it are to be checked (only World 1-1 exploration was run).
-- Qualcomm's own driver: not run on this host.
-- The `vk_pipelines.keys` of the Turnip T30 run (from an empty cache) and the log are attached to the pull request.
+- Qualcomm's own (system) driver: on the Nova, the shadows draw broken and flicker. This is not fixed. Turnip T30 draws them correctly.
+- The `vk_pipelines.keys` file and the log are attached to the pull request for Turnip T30 only (from an empty cache). There is no log or keys file from the system driver yet.
 <!-- PEANUTS end -->
 
 ## iOS build
