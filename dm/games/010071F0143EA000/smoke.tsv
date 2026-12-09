@@ -1,7 +1,7 @@
-# Android: load the Chapter 3 camp save (night) from the title into the camp. SKELETON: the presses and frames come from a run on the phone (TODO).
+# Android: the Chapter 3 camp save (night) from the title into the camp: A (autosave notice), A (title), A (Continue), Up and A (FILE 1, "Ch. 3, Camp"), A twice (the loading tip's Next). On Android the DM_KEYS frames count about two per [nvn] frame; reach is an [nvn] frame (the camp shows from about frame 4000, 70 s).
 android_save	chapter3-camp
-# TODO: android_keys	f<frame>:A,... (the presses from the title to the camp, from the run)
-# TODO: android_secs	<seconds>
-# TODO: android_reach	<frame>@<seconds> (from the log's [nvn] frame <n> lines)
-# TODO: android_window	<start>	<length>
-# TODO: android_shots	<seconds>
+android_keys	f2900:A,f4500:A,f5100:A,f5700:Up,f6000:A,f7500:A,f8100:A
+android_secs	120
+android_reach	4800@90
+android_window	95	20
+android_shots	100
