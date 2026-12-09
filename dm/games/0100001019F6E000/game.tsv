@@ -1,7 +1,6 @@
 # Game profile of Horizon Chase 2 (Switch, update 1.6.9 = v524288; the update holds the full RomFS)
 # Format: see dm/games/README.md
 # Aquiris / Epic Games, Unreal Engine 4 (4.26 / 4.27 by its pak and config layout; no version string in main), SDK 14.3.1, NVN, FMOD sound, the SDK's movie player (subsdk0), Epic Online Services and KITT NROs.
-# Status: started from the survey (dm/games/profile_guess.py, peanuts/docs/NEW-GAME.md); the note (README.md) says what is still a guess
 
 # ---- Identity ----
 title_id	0100001019F6E000
@@ -30,7 +29,7 @@ tex_dirty_upload	on
 # Unreal streams uncompressed SPARSE textures in plain pools; with block-compressed-only tracking the wheel spray (dust) of the first race (Florida, Saint Augustine) drew as black and cream noise.
 # Device A/B on the Nova, Turnip T30, same route and frame: off 7.08 mean neighbour contrast / 3.8 % dark pixels in the spray band, on 0.58 / 0 % (no-dust frame 0.33)
 sparse_plain_all	on
-# Full screen, an opt-in (Game settings > Game options > Full screen, off by default, restart; env name DM_HC2_WIDESCREEN kept from its first label so a stored setting carries over): the game sizes its window and views by nn::oe::GetDefaultDisplayResolution only.
+# Full screen, an opt-in (Game settings > Game options > Full screen, off by default, restart): the game sizes its window and views by nn::oe::GetDefaultDisplayResolution only.
 # patches.py moves the import stub up one word (its add x16 becomes a MOVZ of 1920 that nothing reads), so the stub calls the host as shipped; the option's three words make it
 # a constant answer of 1920x1080 (movz x8, #1920 / movk x8, #1080, lsl #32 / str x8, [x0] / ret), in both console modes. Expected words are the pack's rewritten main (main.patched.bin)
 option	DM_HC2_WIDESCREEN	Full screen	Use with Display > Fill to fill the screen.	restart
