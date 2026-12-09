@@ -14,7 +14,7 @@ CUTS = {
     # The game sizes its window and views only by nn::oe::GetDefaultDisplayResolution(int *w, int *h), through its import stub at main+0x55010f0 (adrp x16 /
     # ldr x17, [x16, #0x820] / add x16, x16, #0x820 / br x17; GOT slot main+0x7ce9820, loaded nowhere else). The stub moves up one word: its first word becomes
     # movz x8, #1920 (x8 is a scratch register; the call clobbers it anyway), then the same adrp (same page) and ldr, then br x17, so the host still answers as
-    # shipped (hle_oe.c: 1920x1080 docked, 1280x720 handheld) without the add, which only a lazy binder reads. game.tsv's Full screen option (DM_HC2_WIDESCREEN)
+    # shipped (hle_oe.c: 1920x1080 docked, 1280x720 handheld) without the add, which only a lazy binder reads. game.tsv's Full screen option (DM_HC2_FULL_SCREEN)
     # writes movk x8, #1080, lsl #32 / str x8, [x0] / ret over the last three words: a constant 1920x1080 in both modes. The MOVZ is there either way, so the
     # aspect_plan width_movz row (Display > Fill) always finds its word. Callers: 13 bl, at main+0x1ac6cc0, 0x233372c, 0x2333ccc, 0x2333fc8, 0x2334324,
     # 0x2335938, 0x2337294, 0x2456abc, 0x4357d40, 0x4359f6c, 0x43ad788, 0x44dbd64 and 0x4ac4b0c; no other branch into the stub and no address-taken reference.

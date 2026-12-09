@@ -32,10 +32,10 @@ sparse_plain_all	on
 # Full screen, an opt-in (Game settings > Game options > Full screen, off by default, restart): the game sizes its window and views by nn::oe::GetDefaultDisplayResolution only.
 # patches.py moves the import stub up one word (its add x16 becomes a MOVZ of 1920 that nothing reads), so the stub calls the host as shipped; the option's three words make it
 # a constant answer of 1920x1080 (movz x8, #1920 / movk x8, #1080, lsl #32 / str x8, [x0] / ret), in both console modes. Expected words are the pack's rewritten main (main.patched.bin)
-option	DM_HC2_WIDESCREEN	Full screen	Use with Display > Fill to fill the screen.	restart
-option_patch	DM_HC2_WIDESCREEN	e13f632fc2a66eebf39cb8e1a57fa417	0x55010f4	503f0190	0887c0f2
-option_patch	DM_HC2_WIDESCREEN	e13f632fc2a66eebf39cb8e1a57fa417	0x55010f8	111244f9	080000f9
-option_patch	DM_HC2_WIDESCREEN	e13f632fc2a66eebf39cb8e1a57fa417	0x55010fc	20021fd6	c0035fd6
+option	DM_HC2_FULL_SCREEN	Full screen	Use with Display > Fill to fill the screen.	restart
+option_patch	DM_HC2_FULL_SCREEN	e13f632fc2a66eebf39cb8e1a57fa417	0x55010f4	503f0190	0887c0f2
+option_patch	DM_HC2_FULL_SCREEN	e13f632fc2a66eebf39cb8e1a57fa417	0x55010f8	111244f9	080000f9
+option_patch	DM_HC2_FULL_SCREEN	e13f632fc2a66eebf39cb8e1a57fa417	0x55010fc	20021fd6	c0035fd6
 # The screen's shape (Display > Fill): this row makes the MOVZ's width at main+0x55010f0 the screen's shape at height 1080 (4:3: 1440x1080). Its word is there with Full screen on
 # or off, so Fill never stops the start; with Full screen off nothing reads the width, the game keeps drawing 16:9 and the present fits that frame to the screen's shape (squeezed,
 # vka_present.c). Fill needs a pack prepared with this profile: an older pack fails the expected-word check and the start stops
