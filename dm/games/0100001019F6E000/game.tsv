@@ -44,14 +44,6 @@ option_patch	DM_HC2_WIDESCREEN	e13f632fc2a66eebf39cb8e1a57fa417	0x55010fc	20021f
 aspect_plan	e13f632fc2a66eebf39cb8e1a57fa417	width_movz	m0x55010f0	08f080d2
 
 # ---- Memory ----
-# Race stutter fix (Game settings > Game options, off by default, restart): DM_VK_PLACE_SHADER_POOLS=1 (hle_nvn.c "Shader-code pools") places the shader-code pools
-# for their address again, which also turns the file-backed pools' shader kind off (vka_mem.c fb_kinds; on by default only below 9 GiB of RAM). At 120 fps on the Retroid Pocket Nova
-# (8 GB, Turnip T30, 2026-12-03; Vermont > Sunset at the Lake, Full screen and Fill, 164 s of racing each) 98-100 % of the race's 20-50 ms frames came with a file-backed pool
-# placement or a burst of major page faults: with it off 3.7-5.8 stutter clusters a minute and 13.5-17.2 frames over 25 ms a minute (3 runs); with this option 0 and 0.0
-# (DM_MEM_FILEBACK=0: 0 and 1.1), 118.7 fps; two runs with it on, 0 stutter clusters a minute in both, no memory difference seen against it off (PSS peak 2.55 and 2.61 GB, off 2.56-2.62 GB). Measured on one 8 GB phone only; not
-# measured on a phone with 9 GB or more, where file-backed pools are off by default and no benefit is expected. Off by default until the default is decided (README.md, Open)
-option	DM_VK_PLACE_SHADER_POOLS	Race stutter fix	Stops the short hitches in races at 120 fps on phones with less than 9 GB of RAM.	restart
-
 # The survey's guess for Unreal 4 (as LEGO 2K Drive, 0100739018020000): nninitStartup reserves a 62 GB address region and its FMallocBinned3 takes 37 GB of it. The rewriter cuts the allocator
 # in any Unreal 4 / 5 main (dm/tools/ue_malloc.py) and gives the region what the alias region has room for (dm/tools/ue_region.py). Not checked by a heap run
 mem_reserve	0x1028000000
