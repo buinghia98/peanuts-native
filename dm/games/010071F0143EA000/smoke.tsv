@@ -1,0 +1,7 @@
+# Android: load the Chapter 3 camp save (night) from the title into the camp. SKELETON: the presses and frames come from a run on the phone (TODO).
+android_save	chapter3-camp
+# TODO: android_keys	f<frame>:A,... (the presses from the title to the camp, from the run)
+# TODO: android_secs	<seconds>
+# TODO: android_reach	<frame>@<seconds> (from the log's [nvn] frame <n> lines)
+# TODO: android_window	<start>	<length>
+# TODO: android_shots	<seconds>
