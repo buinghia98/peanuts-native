@@ -36,11 +36,6 @@ sys_resource	0x0
 # no mem_used: the rewritten modules take 59.4 MiB (+ about 2.4 MB of bss), under the default 64 MB by only about 2 MB (Age of Calamity: 66.6 MB, 0x4800000; ROTK8 Remake: 0x5000000).
 # If the host log shows SetHeapSize failing against the used memory size, set mem_used to the modules' size rounded up to 2 MB plus 4 MB (about 0x4400000)
 
-# ---- Textures ----
-# Movie frames (VP9, NV12 to a buffer in a CPU-visible pool, published with nvnMemoryPoolFlushMappedRange), as in Age of Calamity: without the upload its movie stayed black.
-# Taken over from it, not seen on this game yet
-tex_flush_upload	on
-
 # ---- Presentation ----
 # KTGL soldiers' Half2 / Short2 attributes feed integer shader inputs, which the replay converts on the CPU: only over the vertices each draw reads (Age of Calamity's
 # measurement: millions of vertices a frame in battle otherwise). Taken over from it, not measured here

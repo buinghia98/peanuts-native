@@ -64,7 +64,7 @@ Left out on purpose: no `aspect`, `aspect_plan` or `variant` rows (the default 1
 
 ## Open
 
-- **One device only.** The Nova is the only device it has run on. Everything above that is not a file fact or a measured fact is a guess or a sibling's value: the `mem_used` margin, `tex_flush_upload`, `vconv_range`.
+- **One device only.** The Nova is the only device it has run on. Everything above that is not a file fact or a measured fact is a guess or a sibling's value: the `mem_used` margin, `vconv_range`.
 - **Force maximum internal resolution:** co-op, the 0.86 menu and heavy battles not run.
 - **Resolution scale.** No effect in the title (`0 images scaled`, no scale-up at 1.5x or 0.75x); gameplay with it not run.
 - **Light-list fix (`sb_gw`):** measured in the camp only; battles not measured.
