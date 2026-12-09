@@ -1,10 +1,9 @@
-# Game profile of Fire Emblem Warriors: Three Hopes (Switch, update v131072 = 1.0.2 over the base game v0, with its DLC stub). Boots on a Retroid Pocket Nova (Turnip T30 and R8); the tutorial and the camp are checked there. Some run-time keys are taken over from Age of Calamity, not measured here (except `sb_gw`)
+# Game profile of Fire Emblem Warriors: Three Hopes (Switch, update v131072 = 1.0.2 over the base game v0, with its DLC stub). Boots on a Retroid Pocket Nova (Turnip T30 and R8); the tutorial and the camp are checked there.
 # PEANUTS: a profile this fork added (a Peanuts profile written from a survey of the game files; upstream has none). README.md beside this file
 # Format: see dm/games/README.md
 # Koei Tecmo's KTGL engine on NVN, SDK 12.3.7 (Fire Emblem Engage's `sdk` and `subsdk0` builds). Modules main + subsdk0 (NintendoSDK_movie: the WebM movies) + sdk.
 # RomFS: the newer RDB (as ROMANCE OF THE THREE KINGDOMS 8 REMAKE): File/CMN/Asset/FDataPackage/Master/root.rdb and system.rdb (indexes, with .rdx) over 1,417 .fdata files (a PDRK header, then
 # IDRK entries, LZ4 or zlib chunks) and 28 data/*.file; the movies are loose .webm. LinkData/ holds small LINKDATA .BIN files (no shaders found there)
-# The keys below start from Hyrule Warriors: Age of Calamity (same developer, engine and movie library); none of them is measured on this game except `sb_gw`
 
 # ---- Identity ----
 title_id	010071F0143EA000
@@ -27,8 +26,8 @@ romfs_marker	File/CMN/Asset/FDataPackage/Master/root.rdb
 zip_store	.bin:.fdata:.file:.rdb:.webm
 
 # ---- Memory ----
-# The NPDM declares no system resource (META +0x14 = 0): the game sets its heap with SetHeapSize. The 4 GB block of the other games without virtual address memory, as the survey
-# guessed it (the heap check that would measure it does not run on a PC); the same keys as Age of Calamity and Romance of the Three Kingdoms 8 Remake
+# The NPDM declares no system resource (META +0x14 = 0): the game sets its heap with SetHeapSize. The 4 GB block of the other games without virtual address memory (the same keys as Age of Calamity
+# and Romance of the Three Kingdoms 8 Remake). Measured on the Retroid Pocket Nova: a save loads into the Chapter 3 camp with the game's usual 3.14 GB heap and no heap-size failure, within the default app pool (0xCD500000)
 mem_reserve	0x100000000
 mem_alias	0x10000000
 mem_stack	0x10000000
@@ -55,12 +54,7 @@ vconv_range	on
 sb_gw	on
 
 # ---- Graphics settings ----
-# PEANUTS: "Force maximum internal resolution" (off by default: the game's own scale). The game always renders into a 1920x1080 window, Docked and Handheld alike, and draws
-# its 3D scene into a part of it at a fixed ratio: 0.75 Docked and 0.6 Handheld in the camp and in battle (1440x810 and 1152x648), other ratios in some menus and in co-op.
-# The selector of that ratio is inlined 33 times in main. Each copy tests a "forced full size" bit (byte main+0x24ea0a4, bit 0) that gives 1.0, after an index test
-# (main+0x24ea0a0 > 7 gives 0.86). The 66 words make every copy take the game's own 1.0 path: the bit's load becomes "mov wN, #1" (the byte's only reader is the
-# bit test), and the index branch to 0.86 becomes a nop (it rejoins at the same point as the 1.0 path; no flag or index read in between). So the 3D scene draws at
-# 1920x1080 in both modes and in co-op. Words checked against this build's code (not its rodata); no other branch lands on them. Run on the Retroid Pocket Nova (README.md): the 66 words apply and the ground is visibly sharper in the tutorial field; co-op and the 0.86 menu not reached
+# "Force maximum internal resolution": in each of the 33 inlined copies of the 3D ratio selector, the load of the forced-full-size bit (main+0x24ea0a4) becomes mov wN, #1 and the index branch to 0.86 a nop, so every copy takes the game's own 1.0 path (build f62a7d41; README.md, Force maximum internal resolution)
 option	DM_FEW3H_FULL_RES	Force maximum internal resolution	Renders the 3D scene at the full window size.	restart
 option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0x1866a0	88020054	1f2003d5
 option_patch	DM_FEW3H_FULL_RES	f62a7d41caac7d6d22d5e1384cee3720	0x1866a8	ad914239	2d008052

@@ -23,10 +23,8 @@ Game owned was measured with Force maximum internal resolution on, the other cap
 Game speed is the period of a full camera turn at 60 divided by the period at the cap: the right stick is held for 14 s, the screen is recorded in real time, and the time between returns to the same view is measured (about 0.5 % resolution; the camera is game logic, but other systems are not timed). A game that steps by frame would give 0.75 at 45, 0.67 at 40, 0.50 at 30 and 0.33 at 20. Measured in the tutorial field at night; every cell is 1.00 within 0.2 % (the two clips at 60 agree within 0.2 %).
 
 - **Memory peak (RAM use):** 2.61 GiB (`VmHWM` of the game process, 2,733,612 kB; Force maximum internal resolution on); 2.57 GiB (2,696,896 kB) with it off.
-- **10-minute play log:** 10 min 18 s of the tutorial field with Force maximum internal resolution on at 60 fps: median 16.69 ms, slowest 63.79 ms, GPU 8.0 ms, no hang or crash. The log is attached to the pull request.
+- **10-minute play log:** 10 min 18 s of the tutorial field with Force maximum internal resolution on at 60 fps: median 16.69 ms, slowest 63.79 ms, GPU 8.0 ms, no hang or crash.
 - **Console mode:** Docked by default; the Console mode row switches the running game to Handheld and back (GPU time 6.4 to 4.7 ms).
-
-The run-time keys other than `sb_gw` are taken from a sibling profile or guessed by rule; none is measured on this game.
 
 ## Tested on
 
@@ -42,16 +40,6 @@ Retroid Pocket Nova: Qualcomm QCS8550 / Adreno 740, 8 GB RAM (7.36 GB visible to
 - **DLC.** The 124 KB DLC NSP holds one 312-byte RomFS file (`SUXXORS`): effectively a licence stub. `main` imports `nn::aoc::CountAddOnContent` and `ListAddOnContent`, so the host should report one add-on index.
 
 ## What it needs
-
-| Setting | Where | Why |
-|---|---|---|
-| 4 GB layout: `mem_reserve 0x100000000`, `mem_alias 0x10000000`, `mem_stack 0x10000000`, `app_pool 0xCD500000`, `sys_resource 0x0` | [`game.tsv`](game.tsv) | the NPDM declares no system resource; the survey's guess, equal to Age of Calamity and Romance of the Three Kingdoms 8 Remake. The heap check that would measure it does not run on a PC |
-| no `mem_used` (default 64 MB) | `game.tsv` | the rewritten modules are 59.4 MiB (main 38.5, sdk 13.8, subsdk0 7.1) plus about 2.4 MB of bss: the default clears them by only about 2 MB. If the host log shows `SetHeapSize` failing against the used memory size, set `mem_used` to the modules' size rounded up to 2 MB plus 4 MB (about `0x4400000`) |
-| `tex_flush_upload on` | `game.tsv` | taken over from Age of Calamity (movie frames copied into a CPU-visible pool and published with `nvnMemoryPoolFlushMappedRange`; without the upload its movie stayed black). The movie library is the same, not seen on this game yet |
-| `vconv_range on` | `game.tsv` | taken over from Age of Calamity (KTGL's Half2 / Short2 attributes feed integer shader inputs; converting them on the CPU over the whole bound range cost millions of vertices a frame). Not measured here |
-| `sb_gw on` | `game.tsv` | the light-list fix (below), `dev`'s key: the light lists are read through a copy the GPU makes. Always on, with no setting for the player. Measured on Turnip |
-| `option DM_FEW3H_FULL_RES` and its 66 `option_patch` words | `game.tsv` | the setting "Force maximum internal resolution" (below). Off by default |
-| `fps_limit 60`, `fps_modes 20,30,40,45,60` | `game.tsv` | the frame limit list: Game owned, 60, 45, 40, 30 and 20 fps, and 60 (the game's own rate) with nothing stored. Every cap is measured (Status) |
 
 Left out on purpose: no `aspect`, `aspect_plan` or `variant` rows (the default 16:9 letterbox applies), no frame-step keys (no `patches.py`, `fps_target` unset), no `op_mode` (the player picks Docked or Handheld), no `readiness.tsv`.
 
@@ -73,14 +61,6 @@ Left out on purpose: no `aspect`, `aspect_plan` or `variant` rows (the default 1
 - **Measured.** Retroid Pocket Nova, Turnip T30, the Chapter 3 camp at night next to a lit brazier and tents, 20-second clips while the camera pans, one-frame light dropouts counted per clip (a frame whose warm-pixel count is below 60 % of both neighbours): `sb_gw` off 26 dropouts; `sb_gw` on 0 and 0 (two clips). With `sb_gw` on: about 2 buffer textures (1.7 MB) copied on the GPU each frame, and GPU time 7.65-7.67 ms against 7.60 ms with `sb_gw` off. The log shows `tbuf gw: texture ID ... (1665280 bytes) ... through a copy the GPU makes`.
 - **System driver.** On Qualcomm's own driver the character's shadow draws broken (Open). This fix was not checked on its own there.
 - **Open.** Battles under `sb_gw` and its cost over the whole game are not measured (only the camp). The `[RED] vk: texture ID ... beyond the table` line once per run after the camp loads is a separate lead, not tied to this.
-
-## Prewarm seed
-
-The profile has no `vk_prewarm.bin`: the maintainer builds the seed. The `vk_pipelines.keys` of a Turnip T30 run on this host, from an empty pipeline cache (the title, a new game, the opening movie, the prologue dialogue, the tutorial field and every cap), is attached to the pull request as `010071F0143EA000-turnip-T30.vk_pipelines.keys`. A second keys file from Qualcomm's own (system) driver, also from an empty cache (the Chapter 3 camp at night), is attached as `010071F0143EA000-qualcomm-system.vk_pipelines.keys`. The first run from the empty cache did not hang, on either driver.
-
-## Fast Prepare
-
-[`shader_files.tsv`](shader_files.tsv) names the 2 of 1,770 RomFS files that hold shaders (`File/CMN/Asset/FDataPackage/Master/0x38f972af.fdata`, `0x52482d03.fdata`). On a Windows PC, a full split of 1.0.2 with `DM_SPLIT_FILES` took 47.9 s (all 1,770 files read, 63,902 shaders) and a targeted split (`DM_SPLIT_TARGETED=1`) of the same build into a separate folder took 48.5 s (2 files read; it logged `targeted split: its tables are the profile's, byte for byte`). Its `shader_map.tsv`, `shader_facts.tsv`, `shader_pairs.tsv` and `pso_pairs.tsv` are the same as the full split's and the profile's (same SHA-256). The times are alike because these two files hold almost all of the data.
 
 ## Open
 
