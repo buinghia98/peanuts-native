@@ -33,12 +33,18 @@ def built_rows():
     lib = (UI / 'LibrarySettings.java').read_text(encoding='utf-8')
     rows += ROW.findall(between(lib, 'public static void add(Activity a, LinearLayout content)', 'private static CharSequence companionsValue'))
     if 'card.addView(KitsUi.row(a))' in lib:   # Build kits: the row is built in its own file (an APK that downloads kits only)
-        rows += ROW.findall(between((UI / 'KitsUi.java').read_text(encoding='utf-8'), 'static View row(Activity a) {', '\n    }\n'))
+        kits = (UI / 'KitsUi.java').read_text(encoding='utf-8')
+        rows += ROW.findall(between(kits, 'static View row(Activity a) {', '\n    }\n'))
+        rows += ROW.findall(between(kits, 'static View modRow(Activity a) {', '\n    }\n'))   # in its place in an APK that brings its build kits
     # the folder rows (LibraryFolders.rows, called from add): Add folder, and one row of each folder titled by its kind (FolderKinds, issue #546)
     folders = (UI / 'LibraryFolders.java').read_text(encoding='utf-8')
     rows += ROW.findall(between(folders, 'static void rows(Activity a, LinearLayout card) {', '\n    }\n'))
     kinds = (APP / 'main/java/dev/peanuts/folders/FolderKinds.java').read_text(encoding='utf-8')
     rows += re.findall(r'new FolderKind\("\w+", "([^"]+)"', kinds)
+    # the pop-ups' rows (Popups.rows, called from add): each a switch or a choice
+    if 'Popups.rows(a, card);' in lib:
+        popups = (UI / 'Popups.java').read_text(encoding='utf-8')
+        rows += re.findall(r'(?:toggle|choice)\(a, card, "([^"]+)"', between(popups, 'public static void rows(Activity a, LinearLayout card) {', '\n    }\n'))
     return rows
 
 
@@ -60,7 +66,7 @@ def by_value():
 class Jvm(unittest.TestCase):
     def test_jvm(self):
         with tempfile.TemporaryDirectory(prefix='settingssections_') as t:
-            subprocess.run(['javac', '-encoding', 'UTF-8', '-Xlint:all', '-Werror', '-d', t, str(TABLE),
+            subprocess.run(['javac', '-encoding', 'UTF-8', '-Xlint:all', '-Werror', '-d', t, str(TABLE), str(UI / 'DeviceScreens.java'),
                             str(APP / 'jvmtest/java/dev/peanuts/ui/SettingsSectionsJvmTest.java')], check=True)
             r = subprocess.run(['java', '-cp', t, 'dev.peanuts.ui.SettingsSectionsJvmTest'], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
@@ -80,7 +86,8 @@ class Mapping(unittest.TestCase):
     def test_icons_are_in_the_resources(self):
         sections, rows = table()
         self.assertEqual([s[1] for s in sections], ['Library', 'Console', 'Graphics', 'Controls', 'Screens', 'Users', 'App', 'Help', 'Developer', 'About'])
-        icons = {s[2] for s in sections} | {i for _, i in rows} | {'menu', 'close', 'screen-landscape'}   # Screens on a device with one screen
+        icons = {s[2] for s in sections} | {i for _, i in rows} | {'menu', 'close'}
+        icons |= set(re.findall(r'\("[^"]+", "([\w-]+)", "\w+"\)', (UI / 'DeviceScreens.java').read_text(encoding='utf-8')))   # Screens on each kind of device
         icons |= {i for r in by_value() for i in r[2::2]}
         res = APP / 'peanuts/res/drawable'
         for i in sorted(icons):
@@ -115,7 +122,8 @@ class Values(unittest.TestCase):
 
 class Wiring(unittest.TestCase):
     def test_the_two_hooks(self):
-        """One at the end of buildSettings (the rows into the sections), one in onBackPressed (a tablet: Back from a section to its tiles)"""
+        """One at the end of buildSettings (the rows into the sections), one in onBackPressed (a tablet or an upright phone: Back from a section to the
+        sections)"""
         main = MAIN.read_text(encoding='utf-8')
         hooks = [l for l in main.splitlines() if 'dev.peanuts.ui.SettingsPage' in l]
         self.assertEqual(len(hooks), 2)
@@ -129,7 +137,7 @@ class Wiring(unittest.TestCase):
         """PadFocus.watch puts its frame on through FocusFrame.at (a one-line, centred button or tab scrolls far, and a foreground is drawn scrolled);
         FocusFrame draws it scrolled back and counts as the focus look, so no grey default highlight"""
         pad = (MAIN.parent / 'PadFocus.java').read_text(encoding='utf-8')
-        line = [l for l in pad.splitlines() if 'FocusFrame' in l]
+        line = [l for l in pad.splitlines() if 'FocusFrame.at' in l]
         self.assertEqual(len(line), 1)
         self.assertIn('now.setForeground(dev.peanuts.ui.FocusFrame.at(now, frame(now.getContext())));', line[0])
         self.assertIn('// PEANUTS', line[0])
@@ -158,7 +166,7 @@ class Wiring(unittest.TestCase):
         on = [m.start() for m in re.finditer(r'(?<!boolean )\batHub = true;', page)]   # not its first value
         self.assertEqual(len(on), 2, 'the tiles come back in two places only')
         show_hub = page.index('private static void showHub(boolean animate) {')
-        home = page.index('static void homeBuilt() { atHub = true; }')
+        home = page.index('static void homeBuilt() { atHub = true; direct = false; }')
         self.assertEqual(sorted(on), sorted([page.index('atHub = true;', show_hub), home + len('static void homeBuilt() { ')]))
         bottom = (UI / 'BottomScreen.java').read_text(encoding='utf-8')
         self.assertIn('SettingsPage.homeBuilt();', between(bottom, 'public static void home(Activity a, Runnable settings) {', '\n    }\n'))
@@ -166,7 +174,38 @@ class Wiring(unittest.TestCase):
         self.assertIn('dev.peanuts.ui.BottomScreen.home(this, () -> page(true));', between(main, 'private void buildHome(LinearLayout content) {', '\n    }\n'))
         # Back from Advanced builds Settings again (closeAdvanced), and lay() then shows the section it left
         self.assertIn('if (advancedOpen) closeAdvanced();', main)
-        self.assertIn('if (tablet && atHub) showHub(false);\n        else show(current, false);', page)
+        self.assertIn('if (!wide && hub) showHub(false);\n        else show(current, false);\n        atHub = hub;', page)
+
+    def test_phone_upright_opens_on_the_sections(self):
+        """Not wide and not a tablet (a phone upright): Settings opens on cards of its sections (About on top, Developer as a row at the end, the
+        others two by two with what they are set to now), a section's page has Back to them, and Back from them goes on to Home; the drawer is gone"""
+        page = (UI / 'SettingsPage.java').read_text(encoding='utf-8')
+        hub = between(page, 'private static LinearLayout hub(Activity a) {', '\n    }\n')
+        self.assertIn('if (!tablet) { overview(a, col); return col; }', hub)
+        overview = between(page, 'private static void overview(Activity a, LinearLayout col) {', '\n    }\n')
+        self.assertIn('for (SettingsSections.Section s : SettingsSections.ALL) if (!s.key.equals("about") && !s.key.equals("developer")) grid.add(s);',
+                      overview, 'every section, as the sidebar has them: the grid, About and Developer')
+        self.assertIn('appCard(a)', overview)
+        self.assertIn('SettingsSections.section("developer")', overview)
+        self.assertIn('r.view.setTag(new Entry(dev.key));', overview)
+        for name in ('private static View appCard(Activity a) {', 'private static View card(Activity a, SettingsSections.Section s) {'):
+            body = between(page, name, '\n    }\n')
+            self.assertIn('setTag(new Entry(s.key));', body, 'Back puts a controller on the card of the section it left (showHub, tileOf)')
+            self.assertIn('setOnClickListener(v -> open(v, s.key));', body)
+            self.assertIn('setFocusable(true);', body)
+            self.assertIn('glances.add(g);', body, 'what it says is written again when the sections show')
+        self.assertIn('for (Runnable g : glances) g.run();', between(page, 'private static void showHub(boolean animate) {', '\n    }\n'))
+        self.assertIn('facts = SettingsSections.glance(s, SettingsPage::valueNow);', page)
+        self.assertIn('facts.add(new String[] {"Games", String.valueOf(lib.gamesShown())});', page, "Library's card counts as Home's All and Rescan do")
+        self.assertIn('if (!wide) h.addView(PUi.back(a, v -> { if (direct && !tablet) back(a); else toHub(); }));', between(page, 'private static View top(', '\n    }\n'))
+        self.assertIn('if (wide || atHub || (direct && !tablet) || a != owner', between(page, 'public static boolean onBack(Activity a) {', '\n    }\n'))
+        self.assertIn('h.addView(PUi.back(a, v -> back(a)));', hub, "the cards' Back: Home")
+        self.assertNotIn('openDrawer', page)
+        glance = between((UI / 'SettingsSections.java').read_text(encoding='utf-8'), 'private static final String[][] GLANCE = {', '};')
+        built = set(built_rows())
+        for title in re.findall(r'"[a-z]+", ((?:"[^"]+", "[^"]+"(?:, )?)+)', glance):
+            for t in re.findall(r'"([^"]+)", "[^"]+"', title):
+                self.assertIn(t, built, f'a card shows the value of {t}, a row Settings builds')
 
     def test_control_interface_names_sections(self):
         ctl = (REPO / 'android/app/src/main/java/dev/peanuts/ctl/Ctl.java').read_text(encoding='utf-8')
@@ -186,7 +225,7 @@ class Lifetime(unittest.TestCase):
         held = re.findall(r'^    private static (?:final )?([\w.<>, ]+?) (\w+)(?: = [^;]+)?;', page, re.M)
         views = re.compile(r'\b(Activity|View|LinearLayout|Dialog|AlertDialog|CharSequence)\b')
         names = [n for t, n in held if views.search(t)]
-        self.assertGreaterEqual(len(names), 13, names)
+        self.assertGreaterEqual(len(names), 12, names)
         forget = between(page, 'static void forget(Activity a) {', '\n    }\n')
         for n in names:
             self.assertRegex(forget, r'\b' + n + r'(?: = null;|\.clear\(\);)', n + " still holds the gone activity's views")

@@ -1,8 +1,9 @@
 // nximport_cli — a test driver for libnximport (not shipped in the APK).
 //   nximport_cli [--keys prod.keys] probe <nsp|xci|nsz|xcz>...
 //   nximport_cli [--keys prod.keys] icon <nsp|xci|nsz|xcz> <title id|-> <out.png>
-//   nximport_cli [--keys prod.keys] nup [--keep-base] <out.nup> <base title id> <nsp|xci|nsz|xcz>...   (Ctrl-C stops it: no .nup, nothing left behind;
-//     --keep-base also writes the base package when an update carries the whole game)
+//   nximport_cli [--keys prod.keys] nup [--keep-base] [--program <n>] <out.nup> <base title id> <nsp|xci|nsz|xcz>...   (Ctrl-C stops it: no .nup, nothing left behind;
+//     --keep-base also writes the base package when an update carries the whole game; --program n takes program n of a multi-program application,
+//     a game of its own, instead of program 0: probe lists a title's programs)
 //   nximport_cli [--keys prod.keys] check <nsp|xci|nsz|xcz>...  (every NCZ rebuilt and checked against its name and its CNMT, every plain NCA read whole against
 //     its own hash layers, an update's RomFS when its base is among the files; nothing is written)
 //   nximport_cli [--keys prod.keys] fonts <firmware dir> <out dir>
@@ -158,6 +159,11 @@ int main(int argc, char **argv) {
             printf("%s  (%d title%s, %.2fs)\n", argv[a], n, n == 1 ? "" : "s", now() - t);
             for (int i = 0; i < n && i < 32; i++) printf("  title %s  app %s  kind %s  version %u  name \"%s\"  publisher \"%s\"\n", info[i].title_id, info[i].app_id, info[i].kind == 0 ? "base" : info[i].kind == 1 ? "update" : "dlc", info[i].version, info[i].name, info[i].publisher);
             for (int i = 0; i < n && i < 32; i++) printf("  size %s  %llu  unpack %llu  check %llu\n", info[i].title_id, info[i].size, info[i].unpack, info[i].check);
+            for (int i = 0; i < n && i < 32; i++) if (info[i].programs & (info[i].programs - 1)) {   // more than one program: a multi-program application
+                printf("  programs %s ", info[i].title_id);
+                for (int b = 0; b < 32; b++) if (info[i].programs >> b & 1) printf(" %d", b);
+                printf("  (one game each: nup --program <n>; 0 is read by default)\n");
+            }
         }
         return 0;
     }
@@ -167,12 +173,55 @@ int main(int argc, char **argv) {
         printf("wrote %s\n", argv[a + 2]); return 0;
     }
     if (!strcmp(cmd, "nup")) {
-        if (a < argc && !strcmp(argv[a], "--keep-base")) { nximport_set_keep_base(1); a++; }
+        for (;;) {
+            if (a < argc && !strcmp(argv[a], "--keep-base")) { nximport_set_keep_base(1); a++; }
+            else if (a + 1 < argc && !strcmp(argv[a], "--program")) { char *e; long p = strtol(argv[a + 1], &e, 10); if (*e || p < 0 || p > 255) { fprintf(stderr, "--program takes 0 to 255\n"); return 2; } nximport_set_program((int)p); a += 2; }
+            else break;
+        }
         if (a + 3 > argc) return 2;
         const char *out = argv[a], *tid = argv[a + 1]; const char **in = (const char **)argv + a + 2; int n = argc - a - 2;
         t0 = now(); signal(SIGINT, on_int);
         if (nximport_write_nup(out, in, n, tid, progress, NULL)) { fprintf(stderr, "\n"); return die("nup"); }
         fprintf(stderr, "\n"); printf("wrote %s in %.1fs\n", out, now() - t0); peak(); return 0;
+    }
+    if (!strcmp(cmd, "exefs")) {
+        if (a + 3 > argc) return 2;
+        const char *out = argv[a], *tid = argv[a + 1]; const char **in = (const char **)argv + a + 2; int n = argc - a - 2;
+        t0 = now(); signal(SIGINT, on_int);
+        if (nximport_extract_exefs(out, in, n, tid, progress, NULL)) { fprintf(stderr, "\n"); return die("exefs"); }
+        fprintf(stderr, "\n"); printf("extracted ExeFS to %s in %.2fs\n", out, now() - t0); peak(); return 0;
+    }
+    if (!strcmp(cmd, "bench")) {
+        if (a + 1 > argc) return 2;
+        double t_open0 = now();
+        NxRomfs *r = nximport_romfs_open(argv[a]);
+        if (!r) return die("bench open");
+        double t_open = now() - t_open0;
+        uint64_t n = nximport_romfs_count(r), nfiles = 0, total = 0;
+        const NxRomfsEnt *e = nximport_romfs_entries(r);
+        for (uint64_t i = 0; i < n; i++) if (!e[i].is_dir) { nfiles++; total += e[i].size; }
+        printf("aes=%s open=%.0fms entries=%llu files=%llu total=%.2fGiB\n",
+               nx_aes_backend(), t_open * 1e3, (unsigned long long)n, (unsigned long long)nfiles, (double)total / 1073741824.0);
+        enum { CH = 1 << 20 };
+        uint8_t *buf = malloc(CH);
+        if (!buf) { nximport_romfs_close(r); return 1; }
+        double t_seq0 = now();
+        uint64_t read_bytes = 0;
+        for (uint64_t i = 0; i < n; i++) {
+            if (e[i].is_dir) continue;
+            for (uint64_t off = 0; off < e[i].size; off += CH) {
+                size_t want = (e[i].size - off) < CH ? (size_t)(e[i].size - off) : CH;
+                int64_t got = nximport_romfs_read(r, i, off, buf, want);
+                if (got != (int64_t)want) { free(buf); nximport_romfs_close(r); return die("bench read"); }
+                read_bytes += (uint64_t)got;
+            }
+        }
+        double t_seq = now() - t_seq0;
+        printf("sequential 1MiB read: %.2f GiB in %.2fs = %.0f MiB/s\n",
+               (double)read_bytes / 1073741824.0, t_seq, (double)read_bytes / 1048576.0 / (t_seq > 1e-6 ? t_seq : 1e-6));
+        free(buf);
+        nximport_romfs_close(r);
+        return 0;
     }
     if (!strcmp(cmd, "check")) {
         int bad = 0; signal(SIGINT, on_int);
@@ -230,10 +279,12 @@ int main(int argc, char **argv) {
         }
         const uint8_t *fh = n.hdr + 0x400 + 0x200 * s, *lv = fh + 0x18;   // ivfc level headers (6 x 0x18): logical offset, hash data size, block size (log2)
         uint64_t hoff, hsize, doff, dsize; uint32_t lg; memcpy(&hoff, lv + 0x18 * 4, 8); memcpy(&hsize, lv + 0x18 * 4 + 8, 8); memcpy(&doff, lv + 0x18 * 5, 8); memcpy(&dsize, lv + 0x18 * 5 + 8, 8); memcpy(&lg, lv + 0x18 * 5 + 16, 4);
+        if (lg > 24) { fprintf(stderr, "level 6 block size 2^%u is out of range\n", lg); return 1; }
         uint32_t bs = 1u << lg;
         printf("level 5 (hashes) @%#llx+%#llx, level 6 (data) @%#llx+%#llx, block %u\n", (unsigned long long)hoff, (unsigned long long)hsize, (unsigned long long)doff, (unsigned long long)dsize, bs);
         uint8_t *hashes = malloc((size_t)hsize), *buf = malloc(bs); if (!hashes || !buf || nx_sec_read_raw(&n, s, hoff, hashes, (size_t)hsize)) return die("hashes");   // raw: the hashes cover the (compressed) data level
-        uint64_t blocks = (dsize + bs - 1) / bs, bad = 0; t0 = now();
+        uint64_t blocks = dsize / bs + (dsize % bs != 0), bad = 0; t0 = now();
+        if (blocks > hsize / 32) { fprintf(stderr, "%llu data blocks but only %llu hashes\n", (unsigned long long)blocks, (unsigned long long)(hsize / 32)); return 1; }
         for (uint64_t i = 0; i < blocks; i++) {
             size_t k = (size_t)(dsize - i * bs < bs ? dsize - i * bs : bs); memset(buf, 0, bs);
             if (nx_sec_read_raw(&n, s, doff + i * bs, buf, k)) return die("read");

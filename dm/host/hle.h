@@ -18,8 +18,9 @@ void *objmap_get(const void *guest);
 void objmap_put(const void *guest, void *host);
 void *objmap_del(const void *guest);
 uint64_t now_ns(void);
-// A blocking native HLE wait releases the guest core. With the condition mutex
-// held, enter with 1 before waiting and balance with 0 after reacquiring it.
+// A blocking native HLE wait releases the guest core. Enter with 1 before waiting
+// and balance with 0 without holding the condition mutex: a thread paused while
+// waiting on the big stack parks inside dm_thread_native_wait(0) until resumed.   // PEANUTS(upstream-candidate)
 void dm_thread_native_wait(int entering);
 // PEANUTS begin: what a Horizon core keeps to one thread until it blocks, where the SDK takes no lock of its own (hle_fontll.c's font engines; hle_thread.c)
 extern __thread int dm_core_excl_held;        // the calling thread holds such a resource
@@ -42,6 +43,8 @@ void guest_clock_read_wait(void);     // A guest read of the system counter: wai
 
 // Forced takeover: even if the SDK module has a definition, all references to that symbol at load time (JUMP_SLOT/GLOB_DAT/ABS64) are resolved to the host implementation.
 // Used only for the service-layer nn:: (service clients of fs/oe/aoc/pctl...); the SDK's libc++ and nn::os internals do not go into this table.
+// One exception: nn::os::SetMemoryAllocatorForThreadLocal (hle_uemalloc.c), a public nn::os entry point whose entry only forwards to the SDK's own definition, with the
+// host zone's allocator pair in place of the game's only for the pair the rewriter names over a cut FMallocBinned3 (ue_malloc.py tls_pair); every other pair passes through.
 // Every entry must state the reason for the takeover; an entry in the table that no module references makes loading report a failure and abort (a wrong list must fail loudly).
 typedef struct { const char *name; void *fn; const char *why; } hle_force_ent;
 #define HLE_FORCE(mangled, why, ret, cname, ...)                                                   \

@@ -23,7 +23,6 @@ import android.text.style.StyleSpan;
 import android.text.style.TypefaceSpan;
 import android.text.style.URLSpan;
 import android.util.Log;
-import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -51,9 +50,8 @@ import java.util.Locale;
 import javax.net.ssl.HttpsURLConnection;
 
 /**
- * The in-app updater (release app only, dev.bananative.android). Once per app start (a new process: not on a resume or a rotation), Home asks every release source
- * at once, with short timeouts (UpdateCheck.SOURCES: GitHub's releases API for moceure/BananaNative, the list, not /releases/latest: every release is a
- * pre-release, which /latest skips; then the same releases on git.eden-emu.dev's Forgejo API), each list through a URL with a fresh cache-busting query
+ * The in-app updater (the Peanuts app, dev.nxnative.android.peanuts). Once per app start (a new process: not on a resume or a rotation), Home asks the release source
+ * with short timeouts (GitHub's releases API for igawa6/peanuts-native, the list, not /releases/latest), the list through a URL with a fresh cache-busting query
  * parameter and Cache-Control: no-cache, so no shared cache in front of a host can answer with an old list (releases(Source)). A source that fails is left out (a log line); when a release in
  * any answer is newer than this app (UpdateCheck.pickAll: the highest version) a full page (ReleasePage: the notes with their pictures, a bar with Update and Later) offers the update. Update downloads the release's own APK through its
  * browser_download_url (only on that source's own hosts; the source counts the download) into the cache, checks its size and, when the API gives a digest, its
@@ -61,7 +59,7 @@ import javax.net.ssl.HttpsURLConnection;
  * <p>
  * Test apps never check, unless their files folder (Android/data/&lt;app&gt;/files/update.txt, adb) holds KEY=VALUE lines: repo=&lt;owner/name&gt; (a GitHub
  * repository), forgejo=&lt;owner/name&gt; (a repository on git.eden-emu.dev), url=&lt;https URL of a releases list in the APIs' JSON; its assets may be on its
- * own host or GitHub's&gt;, version=&lt;X.Y.Z the app takes as its own&gt; (a test app's versionName is no release version); the sources named are asked, in
+ * own host or GitHub's&gt;, version=&lt;X.Y.Z or X.Y.Z.W the app takes as its own&gt; (a test app's versionName is no release version); the sources named are asked, in
  * that order. Settings › Updates › Check for updates checks at once.
  */
 final class Updater {
@@ -88,7 +86,7 @@ final class Updater {
     /** The test app's override (update.txt): key → value; empty in the release app and without the file */
     private static java.util.Map<String, String> override(Context c) {
         java.util.Map<String, String> m = new java.util.HashMap<>();
-        if (BuildConfig.NX_LIVE) return m;
+        if (BuildConfig.NX_RELEASE) return m;   // PEANUTS: the Peanuts release reads no update.txt either: a file nobody checks would name where its updates come from
         File f = new File(c.getExternalFilesDir(null), "update.txt");
         try {
             if (!f.isFile()) return m;
@@ -109,12 +107,12 @@ final class Updater {
 
     /** The sources this app asks, in order: UpdateCheck.SOURCES in the release app, those update.txt names in a test app (none without it) */
     static List<UpdateCheck.Source> sources(Context c) {
-        if (BuildConfig.NX_LIVE) return UpdateCheck.SOURCES;
         java.util.Map<String, String> o = override(c);
         List<UpdateCheck.Source> l = new ArrayList<>();
         if (o.isEmpty() && !BuildConfig.NX_PEANUTS_ID.isEmpty() && BuildConfig.APPLICATION_ID.equals("dev.nxnative.android.peanuts")) { l.add(UpdateCheck.github(PEANUTS_REPO)); return l; }   // PEANUTS: official APKs update the standard package; side-by-side builds need update.txt
         if (o.containsKey("repo")) l.add(UpdateCheck.github(o.get("repo")));
         if (o.containsKey("forgejo")) l.add(UpdateCheck.forgejo(o.get("forgejo")));
+        if (o.containsKey("dir")) l.add(UpdateCheck.github("test/test"));   // PEANUTS: a release in a folder (dev.peanuts.update.TestRelease)
         if (o.containsKey("url")) {
             String u = o.get("url"), host = Uri.parse(u).getHost();
             List<String> hosts = new ArrayList<>(UpdateCheck.github(UpdateCheck.REPO).assetHosts);
@@ -141,7 +139,7 @@ final class Updater {
         URL u = new URL(url);
         if (!"https".equals(u.getProtocol())) throw new Failure("not an https link: " + url);
         HttpsURLConnection c = (HttpsURLConnection) u.openConnection();
-        c.setRequestProperty("User-Agent", "BananaNative-updater");
+        c.setRequestProperty("User-Agent", "PeanutsNative-updater");
         c.setRequestProperty("Accept", accept);
         if (fresh) {
             c.setRequestProperty("Cache-Control", "no-cache");
@@ -151,6 +149,7 @@ final class Updater {
         c.setConnectTimeout(connectMs);
         c.setReadTimeout(readMs);
         c.setInstanceFollowRedirects(true);   // GitHub's release assets redirect to its object storage (https to https: HttpURLConnection never follows a change of protocol)
+        if (fresh) dev.peanuts.update.Updates.listAnswer(c);   // PEANUTS: a list's refusal in the player's words (the limit with its time)
         int code = c.getResponseCode();
         if (code == 403 || code == 429) { c.disconnect(); throw new Failure(label + " rate limit, try again later"); }
         if (code != 200) { c.disconnect(); throw new Failure(label + " answered HTTP " + code); }
@@ -232,6 +231,7 @@ final class Updater {
 
     /** Home's start (MainActivity.onCreate, once per process): old downloads go, then the check; a newer release opens the release page */
     static void onStart(Activity a) {
+        if (dev.peanuts.ui.UpdatePage.onStart(a, peanuts(a), checks(a))) return;   // PEANUTS: the app's update is dev.peanuts.update's (peanuts/docs/UPDATES.md)
         if (checkedThisStart) return;
         checkedThisStart = true;
         Context app = a.getApplicationContext();
@@ -261,7 +261,8 @@ final class Updater {
         }
         int[] cur = UpdateCheck.appVersion(version(a));
         if (cur == null) { msg(a, "Updates", "This build's version (" + version(a) + ") is not a release version: nothing to compare."); return; }
-        AlertDialog wait = new PadFocus.Builder(a).setMessage("Checking for updates…").setCancelable(false).create();
+        if (dev.peanuts.ui.UpdatePage.checkNow(a, peanuts(a))) return;   // PEANUTS
+        AlertDialog wait = new dev.peanuts.ui.Sheet(a).setMessage("Checking for updates…").setCancelable(false).create();
         wait.show();
         Context app = a.getApplicationContext();
         new Thread(() -> {
@@ -272,21 +273,22 @@ final class Updater {
             UI.post(() -> {
                 if (gone(a)) return;
                 wait.dismiss();
-                if (fail != null) Toast.makeText(a, "Update check failed: " + fail, Toast.LENGTH_LONG).show();
-                else if (got == null) Toast.makeText(a, "You're up to date (v" + UpdateCheck.text(cur) + ")", Toast.LENGTH_LONG).show();
+                if (fail != null) dev.peanuts.ui.Toasts.makeText(a, "Update check failed: " + fail, Toast.LENGTH_LONG).show();
+                else if (got == null) dev.peanuts.ui.Toasts.makeText(a, "You're up to date (v" + UpdateCheck.text(cur) + ")", Toast.LENGTH_LONG).show();
                 else popup(a, got);
             });
         }, "nx-update-check").start();
     }
 
-    private static void msg(Activity a, String title, String msg) { new PadFocus.Builder(a).setTitle(title).setMessage(msg).setPositiveButton("OK", null).show(); }
+    private static void msg(Activity a, String title, String msg) { new dev.peanuts.ui.Sheet(a).setTitle(title).setMessage(msg).setPositiveButton("OK", null).show(); }
 
     /** The release page (ReleasePage): version, the release notes with their pictures, size; Later, Update */
     static void popup(Activity a, UpdateCheck.Update u) {
+        if (dev.peanuts.ui.UpdatePage.sample(a, offer(u), peanuts(a))) return;   // PEANUTS: the sample page's only way here (MainActivity.fromIntent)
         try { ReleasePage.show(a, u, version(a), () -> download(a, u)); }
         catch (Throwable e) {   // PEANUTS: the page is shown at every start when a release is newer, so nothing in it may close the app (0.1.1 and 0.1.2 did, on Android 13: a NoSuchMethodError in the notes)
             Log.e(TAG, "the update page did not open for " + u.tag(), e);
-            try { Toast.makeText(a, "Version " + UpdateCheck.text(u.version) + " is available, but its page could not be shown. Get it from the project's releases page.", Toast.LENGTH_LONG).show(); }
+            try { dev.peanuts.ui.Toasts.makeText(a, "Version " + UpdateCheck.text(u.version) + " is available, but its page could not be shown. Get it from the project's releases page.", Toast.LENGTH_LONG).show(); }
             catch (Throwable ignored) { }
         }
     }
@@ -342,6 +344,62 @@ final class Updater {
         return b;
     }
 
+    // PEANUTS begin: what dev.peanuts.update.Updates asks of this class: the newest release of the sources (the check above, its failure as it is) and the pictures of its notes
+    private static boolean checks(Context c) { return available(c) && UpdateCheck.appVersion(version(c)) != null; }
+
+    private static dev.peanuts.update.Offer offer(UpdateCheck.Update u) {
+        UpdateCheck.Source s = u.release.source;
+        return new dev.peanuts.update.Offer(u.tag(), UpdateCheck.text(u.version), u.release.body, u.apk.name, u.apk.url, u.apk.size, u.sha256, s.name, s.page, u.release.prerelease, url -> UpdateCheck.allowedAsset(url, s));
+    }
+
+    private static dev.peanuts.update.Updates.Source peanuts(Context c) {
+        Context app = c.getApplicationContext();
+        return new dev.peanuts.update.Updates.Source() {
+            private UpdateCheck.Source from;
+            private boolean ownBeta;
+
+            @Override public boolean beta() { return ownBeta; }
+
+            @Override public dev.peanuts.update.Offer newest() throws IOException {
+                List<List<UpdateCheck.Release>> got = new ArrayList<>();
+                IOException bad = null; RuntimeException wrong = null;
+                for (UpdateCheck.Source s : sources(app)) {
+                    try { String test = dev.peanuts.update.TestRelease.list(override(app)); got.add(test != null ? UpdateCheck.parse(test, s) : releases(s)); } catch (IOException e) { bad = e; } catch (RuntimeException e) { wrong = e; }
+                }
+                if (got.isEmpty() && bad != null) throw bad;
+                if (got.isEmpty() && wrong != null) throw wrong;
+                int[] cur = UpdateCheck.appVersion(version(app));
+                ownBeta = UpdateCheck.ownBeta(got, cur);
+                UpdateCheck.Update u = UpdateCheck.pickAll(got, cur, dev.peanuts.PeanutsPrefs.betaUpdates(app));
+                if (u != null) from = u.release.source;
+                return u == null ? null : offer(u);
+            }
+
+            @Override public String notes() throws IOException {
+                int[] own = UpdateCheck.appVersion(dev.nxnative.android.BuildConfig.VERSION_NAME);
+                if (own == null) return null;
+                for (UpdateCheck.Source s : sources(app)) {
+                    String test = dev.peanuts.update.TestRelease.list(override(app));
+                    for (UpdateCheck.Release r : test != null ? UpdateCheck.parse(test, s) : releases(s)) {
+                        int[] v = UpdateCheck.tagVersion(r.tag);
+                        if (v == null || r.draft || UpdateCheck.compare(v, own) != 0) continue;
+                        from = s;
+                        return r.body;
+                    }
+                }
+                return null;
+            }
+
+            @Override public void picture(Context x, String url, int maxEdge, java.util.function.Consumer<android.graphics.Bitmap> got) {
+                List<UpdateCheck.Source> l = sources(app);
+                UpdateCheck.Source s = from != null ? from : l.isEmpty() ? null : l.get(0);
+                if (s == null) got.accept(null);
+                else ReleaseImages.load(x, url, s, maxEdge, p -> got.accept(p == null ? null : p.bitmap));
+            }
+        };
+    }
+    // PEANUTS end
+
     // ---- Download and install ----
 
     private static File dir(Context c) { return new File(c.getCacheDir(), "updates"); }
@@ -354,13 +412,11 @@ final class Updater {
     }
 
     private static void download(Activity a, UpdateCheck.Update u) {
-        LinearLayout box = new LinearLayout(a);
-        box.setOrientation(LinearLayout.VERTICAL);
-        TextView st = Ui.body(a, "Starting…");
-        box.addView(st);
+        dev.peanuts.ui.Sheet.Body box = new dev.peanuts.ui.Sheet.Body(a);
+        TextView st = box.text("Starting…");
         ProgressBar bar = Ui.progress(a);
         bar.setMax(1000);
-        Ui.add(box, bar, 12);
+        box.under(bar);   // the bar under its state line
         final boolean[] cancel = {false};
         AlertDialog d = Ui.sheet(a, "Downloading " + u.tag(), box).setCancelable(false).setNegativeButton("Cancel", (x, w) -> cancel[0] = true).show();
         Context app = a.getApplicationContext();
@@ -390,7 +446,7 @@ final class Updater {
         if (size > MAX_APK) throw new Failure("the APK is larger than 1 GB");
         File d = dir(c);
         if (!d.isDirectory() && !d.mkdirs()) throw new Failure("cannot make " + d);
-        String name = "banana-native-" + u.tag().replaceAll("[^A-Za-z0-9._-]", "_");
+        String name = "peanuts-native-" + u.tag().replaceAll("[^A-Za-z0-9._-]", "_");
         File part = new File(d, name + ".part"), apk = new File(d, name + ".apk");
         part.delete(); apk.delete();
         MessageDigest md;
@@ -425,7 +481,7 @@ final class Updater {
     private static void install(Activity a, File apk) {
         if (!a.getPackageManager().canRequestPackageInstalls()) {
             pending = apk;
-            new PadFocus.Builder(a).setTitle("Allow installs")
+            new dev.peanuts.ui.Sheet(a).setTitle("Allow installs")
                     .setMessage("To install the update, allow Peanuts Native to install apps (\"Install unknown apps\"), then come back.")   // PEANUTS: rebrand
                     .setPositiveButton("Open settings", (d, w) -> a.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + a.getPackageName()))))
                     .setNegativeButton("Cancel", (d, w) -> { pending = null; apk.delete(); })
@@ -444,7 +500,7 @@ final class Updater {
         if (f == null) return;
         if (!f.isFile()) { pending = null; return; }
         if (a.getPackageManager().canRequestPackageInstalls()) install(a, f);
-        else { pending = null; f.delete(); Toast.makeText(a, "Installs from this app are not allowed: the update was not installed", Toast.LENGTH_LONG).show(); }
+        else { pending = null; f.delete(); dev.peanuts.ui.Toasts.makeText(a, "Installs from this app are not allowed: the update was not installed", Toast.LENGTH_LONG).show(); }
     }
 
     private static void commit(Activity a, File apk) throws IOException {

@@ -70,12 +70,12 @@ static int v_read(NxCheck *k, NxNca *n, int s, uint64_t off, const uint8_t *buf,
         uint64_t bit = 1ull << (b & 63);
         if (atomic_load_explicit(&v->done[b >> 6], memory_order_relaxed) & bit) continue;
         uint64_t bo = v->doff + b * v->bs; size_t bl = (size_t)(dend - bo < v->bs ? dend - bo : v->bs);
-        const uint8_t *p = buf + (bo - off);
-        if (bo < off || bo + bl > end) {
+        const uint8_t *p;
+        if (bo < off || bo + bl > end) {   // not all in buf: read whole. Point into buf only when it is (for bo < off, bo - off wraps and buf + it overflows)
             if (!tmp && !(tmp = malloc(v->bs))) { nx_err("out of memory"); rc = -1; break; }
             if (nx_sec_read_unchecked(n, s, bo, tmp, bl)) { char why[256]; snprintf(why, sizeof why, "%s", nximport_last_error()); rc = damaged(v->what, "its %s cannot be read at %#llx (%s)", v->part, (unsigned long long)bo, why); break; }
             p = tmp;
-        }
+        } else p = buf + (bo - off);
         uint8_t h[32]; block_hash(p, bl, v->pad ? v->bs : bl, h);
         if (memcmp(h, v->hash + 32 * b, 32)) { rc = damaged(v->what, "the bytes at %#llx of its %s do not match their checksum", (unsigned long long)bo, v->part); break; }
         atomic_fetch_or_explicit(&v->done[b >> 6], bit, memory_order_relaxed);
@@ -137,9 +137,13 @@ int nx_sec_verify(NxNca *n, int s, const char *what) {
         // the hashes of the stored data, which is shorter (Echoes of Wisdom's RomFS: level 5 has 958 blocks, the stored data needs the hashes in its first
         // 686; the other 272 are zeros, and level 4 holds zeros for them, not their hashes). The console's integrity storage checks a block only when a
         // read needs it, so nothing ever reads those; here too only the blocks that hold hashes the next level uses are checked.
+        // The slack can run more than one level deep (Hollow Knight: Silksong's base RomFS: the data's 147,164 blocks need 288 of level 5's 794, so level 5's
+        // hashes fill 1 of level 4's 2 blocks, and the second is zeros with a zero hash in level 3): what a level must hold is worked out from the data up.
+        uint64_t need[6]; need[5] = sz[5];
+        for (int i = 4; i >= 0; i--) { uint64_t u = (need[i + 1] + bs[i + 1] - 1) / bs[i + 1] * 32; need[i] = u < sz[i] ? u : sz[i]; }
         const uint8_t *hash = hi + 0xC0; uint64_t nh = 1;   // the master hash: level 1's one block
         for (int i = 0; i < 5; i++) {
-            uint64_t used = (sz[i + 1] + bs[i + 1] - 1) / bs[i + 1] * 32;   // the bytes of this level that hold the next level's hashes
+            uint64_t used = (need[i + 1] + bs[i + 1] - 1) / bs[i + 1] * 32;   // the bytes of this level that hold the hashes the next level's used blocks need
             uint64_t nb = ((used < sz[i] ? used : sz[i]) + bs[i] - 1) / bs[i];
             uint8_t *lv = level_read(n, s, v, off[i], sz[i], i + 1);
             if (!lv || level_check(v, lv, sz[i], nb, bs[i], 1, hash, nh, i + 1)) { free(lv); free(prev); v_free(&v->k); return -1; }

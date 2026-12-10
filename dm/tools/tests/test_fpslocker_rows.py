@@ -21,6 +21,7 @@ static int read_guest(uint64_t a, void *out, size_t n) {
 static void write_guest(uint64_t a, uint32_t v) { writes32++; uint32_t old; assert(read_guest(a, &old, 4)); memcpy((void *)(uintptr_t)a, &v, 4); }
 static void write_guest16(uint64_t a, uint16_t v) { uint16_t old; assert(read_guest(a, &old, 2)); memcpy((void *)(uintptr_t)a, &v, 2); }
 static void write_guest64(uint64_t a, uint64_t v) { uint64_t old; assert(!(a & 7) && read_guest(a, &old, 8)); writes64++; __atomic_store_n((uint64_t *)(uintptr_t)a, v, __ATOMIC_RELEASE); }
+static unsigned writes8; static void write_guest8(uint64_t a, uint8_t v) { uint8_t old; assert(read_guest(a, &old, 1)); writes8++; *(uint8_t *)(uintptr_t)a = v; }
 static void bind(unsigned slot, unsigned data) { uintptr_t p = (uintptr_t)(mem + data); memcpy(mem + slot, &p, 8); }
 static float val(unsigned offset) { float f; memcpy(&f, mem + offset, 4); return f; }
 int main(void) {
@@ -63,6 +64,29 @@ int main(void) {
         fpw_apply(&r,base,rate,read_guest,write_guest);
         uint32_t integer;memcpy(&integer,mem+0x700,4);assert(integer==(unsigned)rate);
     }
+    // PEANUTS: The engine interval stays an integer while the host paces non-divisor rates.
+    const int rates[] = {20, 30, 40, 45, 60, 90, 120};
+    const uint32_t vsyncs[] = {3, 2, 1, 1, 1, 1, 1};
+    assert(fpw_parse("9fe60a212cff9b9a3656ab63d4f882e5,vsync_floor_u32,@0x700,1,0",bid,&r)==1);
+    for (unsigned i=0; i<sizeof rates/sizeof *rates; i++) {
+        fpw_apply(&r,base,rates[i],read_guest,write_guest);
+        uint32_t interval; memcpy(&interval,mem+0x700,4);
+        assert(interval==vsyncs[i]);
+    }
+    assert(fpw_parse("9fe60a212cff9b9a3656ab63d4f882e5,vsync_floor_u32,@0x700,1,1:1",bid,&r)==-1);
+    assert(fpw_parse("9fe60a212cff9b9a3656ab63d4f882e5,time_ratio_f32,@0x700,1,30:1",bid,&r)==1);
+    fpw_apply_context(&r,base,0,20,0.01,read_guest,write_guest);
+    assert(val(0x700)==1.0f);
+    // Both timing rows honor the ceiling when it lies below the nominal step.
+    const char *bounded =
+        "9fe60a212cff9b9a3656ab63d4f882e5,time_ratio_f32,@0x700,1,1:0.0625;"
+        "9fe60a212cff9b9a3656ab63d4f882e5,elapsed_fps_f32,@0x704,1,1:0.0625";
+    assert(fpw_parse(bounded,bid,&r)==2);
+    assert(fpw_clamp_step(.01,1.0/14.0,.0625)==.0625);
+    assert(fpw_apply_context(&r,base,0,15,.01,read_guest,write_guest)==2);
+    assert(val(0x700)==.0625f && val(0x704)==16.0f);
+    assert(fpw_apply_context(&r,base,0,14,.01,read_guest,write_guest)==0);
+    assert(val(0x700)==.0625f && val(0x704)==16.0f);
     // PEANUTS: a dynamic clock must agree across ratio, reciprocal FPS and seconds,
     // including slow GPU frames, startup, and a movie's 32-bit state flag.
     const char *dynamic =
@@ -155,6 +179,16 @@ int main(void) {
     assert(!fpw_apply_context_width(&r,base,0,120,0,read_guest,write_guest,write_guest16));
     bind(0x100,0x801); // odd field, no atomic halfword store
     assert(!fpw_apply_context_width(&r,base,0,120,0,read_guest,write_guest,write_guest16));
+    // PEANUTS: a zero_u8 row clears one byte at any address and leaves its neighbours; the word kinds' writer never takes it
+    assert(fpw_parse("9fe60a212cff9b9a3656ab63d4f882e5,zero_u8,@0xa17,1,0",bid,&r)==1 && r.row[0].kind==22);
+    memset(mem+0xa14,0x5a,8);unsigned old8=writes8,oldw=writes32;
+    assert(fpw_apply_context_storage(&r,base,0,60,.02,.02,read_guest,write_guest,write_guest16,write_guest64)==0 && writes32==oldw);
+    assert(fpw_apply_bytes(&r,base,0,60,read_guest,write_guest8)==1 && writes8==old8+1);
+    assert(mem[0xa16]==0x5a && !mem[0xa17] && mem[0xa18]==0x5a);
+    assert(fpw_apply_bytes(&r,base,0,60,read_guest,write_guest8)==0);   // already 0: no write
+    assert(!fpw_apply_bytes(&r,base,0,60,read_guest,NULL));
+    assert(fpw_parse("9fe60a212cff9b9a3656ab63d4f882e5,zero_u8,@0xa17,1,1:1",bid,&r)==-1);   // no factors
+    assert(fpw_parse("9fe60a212cff9b9a3656ab63d4f882e5,zero_i32,@0xa17,1,0",bid,&r)==-1);   // the word kinds keep their alignment
     // One atomic pair publishes coherent ratio/seconds without touching its
     // neighbors. A fast elapsed sample must not be floored to the chosen cap.
     const char *pair = "9fe60a212cff9b9a3656ab63d4f882e5,time_step_pair_f32,%0x0,1,60:0.066666667";

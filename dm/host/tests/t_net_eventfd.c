@@ -17,6 +17,11 @@ static int g_wfd;
 static void *late_write(void *p) { (void)p; dm_guest_sleep_ns(50000000); h_sk_EventFdWrite(g_wfd, 3); return NULL; }
 
 int main(void) {
+    CHECK(h_ssl_FinCpp() == 0xca7b, "SSL cleanup before initialization reports not initialized");
+    CHECK(h_ssl_InitCpp() == 0 && h_ssl_Initialize() == 0x1927b, "SSL C and C++ share the initialization count");
+    CHECK(h_ssl_Finalize() == 0 && h_ssl_FinCpp() == 0 && h_ssl_FinCpp() == 0xca7b, "SSL cleanup drains the count, then terminates");
+    CHECK(h_ssl_Initialize() == 0 && h_ssl_Finalize() == 0, "offline SSL can be initialized again after finalization");
+
     uint64_t v = 0;
     // gRPC's availability check: EventFd(0, 0), then close
     int a = h_sk_EventFd(0, 0);
@@ -28,7 +33,7 @@ int main(void) {
     int fd = h_sk_EventFd(5, 6);
     CHECK(h_sk_EventFdRead(fd, &v) == 0 && v == 5, "read takes the initial value");
     g_errno = 0;
-    CHECK(h_sk_EventFdRead(fd, &v) == -1 && t_skerr == SK_EAGAIN && g_errno == LIBC_EAGAIN, "an empty nonblocking read: EAGAIN (socket code 35, errno 11)");
+    CHECK(h_sk_EventFdRead(fd, &v) == -1 && t_skerr == SK_EAGAIN_OFF && g_errno == LIBC_EAGAIN, "an empty nonblocking read: EAGAIN (socket code 35, errno 11)");   // PEANUTS: no co-op node, FreeBSD's 35 (hle_net.c SK_EAGAIN_OFF)
     CHECK(h_sk_EventFdWrite(fd, 2) == 0 && h_sk_EventFdWrite(fd, 3) == 0, "writes add");
     CHECK(h_sk_EventFdRead(fd, &v) == 0 && v == 5, "read takes their sum and resets");
     CHECK(h_sk_EventFdWrite(fd, UINT64_MAX) == -1 && g_errno == LIBC_EINVAL, "writing 2^64-1: EINVAL");
@@ -77,7 +82,7 @@ int main(void) {
     CHECK(h_sk_EventFdRead(b, &v) == -1 && g_errno == LIBC_EAGAIN, "and its empty read no longer blocks");
 
     // everything else stays offline
-    CHECK(h_nsk_Socket(2, 1, 0) == -1 && t_skerr == SK_ENETDOWN, "socket(): still ENETDOWN");
+    CHECK(h_nsk_Socket(2, 1, 0) == -1 && t_skerr == SK_ENETDOWN_OFF, "socket(): still ENETDOWN (50, no co-op node)");   // PEANUTS: SK_ENETDOWN_OFF
     sk_pollfd other = {7, SK_POLLIN, 0};
     other.revents = -1;
     CHECK(dm_sk_poll(&other, 1, 0) == 0 && other.revents == 0, "poll on a descriptor the host never made: nothing ready at the timeout (Star Fox)");

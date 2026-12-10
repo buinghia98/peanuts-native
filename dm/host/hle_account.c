@@ -1,6 +1,6 @@
 // nn::account: the real device manages users via the acc:u0 service; the host keeps the users the front end gives it.
 // Users: DM_USERS=<uid>:<name>,<uid>:<name>,... (uid: 32 hex digits, the Uid's two words; name: UTF-8, percent-encoded, at most 32 bytes) and DM_USER=<uid>, the user the game
-// starts with (the console's preselected user). Without DM_USERS there is one user, the fixed k_uid named DM_NICK (default Player), as before. k_uid's save is the application's
+// starts with (the console's preselected user). Without DM_USERS there is one user, the fixed k_uid named Player, as before. k_uid's save is the application's
 // save directory (DM_SAVE), the one every earlier run kept; another user's is DM_SAVE_user_<uid> (dm_account_save_dir), so each user has a save of its own as on the console
 // (Super Mario Bros. Wonder keeps a save file per user and adds one through the user selector, which with one user could offer nobody).
 // The user selector (ShowUserSelector) asks the front end (front_user_select: the Android launcher's picker); without one it takes the preselected user, as before.
@@ -50,8 +50,7 @@ static void users_load(void) {
         p = end ? end + 1 : p + len;
     }
     if (!g_nusers) {   // one local user, as before
-        const char *n = getenv("DM_NICK");
-        g_users[0].uid = k_uid; strncpy(g_users[0].name, n && *n ? n : "Player", 32); g_nusers = 1;
+        g_users[0].uid = k_uid; strncpy(g_users[0].name, "Player", 32); g_nusers = 1;
     }
     for (int k = 0; k < g_nusers; k++) if (!g_users[k].name[0]) snprintf(g_users[k].name, sizeof g_users[k].name, "Player %d", k + 1);
     const char *d = getenv("DM_USER"); Uid du;
@@ -98,7 +97,7 @@ HLE_FORCE("_ZN2nn7account12ListAllUsersEPiPNS0_3UidEi", "list of all users (DM_U
 }
 // UserSelectionSettings: the users not to offer (8 Uids at 0: a game lists the users that already have a save, for instance) and isSkipEnabled at 0x80 (with one user to
 // offer, the console takes it without showing the selector)
-HLE_FORCE("_ZN2nn7account16ShowUserSelectorEPNS0_3UidERKNS0_21UserSelectionSettingsE", "user selection applet; the front end's picker (DM_USERS), else the preselected user", Result, h_acc_ShowSel, Uid *out, const void *settings) { DM_APPLET("user selector");
+HLE_FORCE_BIG("_ZN2nn7account16ShowUserSelectorEPNS0_3UidERKNS0_21UserSelectionSettingsE", "user selection applet; the front end's picker (DM_USERS), else the preselected user", Result, h_acc_ShowSel, Uid *out, const void *settings) { DM_APPLET("user selector");   // PEANUTS: big stack (DM_APPLET logs; a game thread's small stack overflowed in AppendMii)
     users();
     const Uid *inv = settings; const uint8_t *s = settings;
     int offered[USERS_MAX], nof = 0, last = -1;
@@ -145,7 +144,7 @@ HLE_FORCE("_ZN2nn7account9GetUserIdEPNS0_3UidERKNS0_10UserHandleE", "gets the Ui
     out->v[0] = h->v[0]; out->v[1] = h->v[1]; return RES_OK;
 }
 // nn::account::Nickname = struct { char name[33]; }, UTF-8
-HLE_FORCE("_ZN2nn7account11GetNicknameEPNS0_8NicknameERKNS0_3UidE", "user nickname: the user's name in DM_USERS (DM_NICK for the one default user)", Result, h_acc_GetNick, char *nick, const Uid *uid) {
+HLE_FORCE("_ZN2nn7account11GetNicknameEPNS0_8NicknameERKNS0_3UidE", "user nickname: the user's name in DM_USERS (Player for the one default user)", Result, h_acc_GetNick, char *nick, const Uid *uid) {
     int k = user_index(uid);
     memset(nick, 0, 33); strncpy(nick, g_users[k < 0 ? g_def : k].name, 32);
     return RES_OK;
@@ -193,7 +192,7 @@ HLE_FORCE("_ZN2nn7account18ListQualifiedUsersEPiPNS0_3UidEi", "list of qualified
 HLE_FORCE("_ZN2nn7account16GetUserExistenceEPbRKNS0_3UidE", "whether a user exists: one of DM_USERS", Result, h_acc_Exists, uint8_t *out, const Uid *uid) {
     *out = user_index(uid) >= 0; return RES_OK;
 }
-HLE_FORCE("_ZN2nn7account15ShowUserCreatorEv", "user creation applet; users are added in the launcher's settings", Result, h_acc_ShowCreator, void) { DM_APPLET("user creator"); return RES_OK; }
+HLE_FORCE_BIG("_ZN2nn7account15ShowUserCreatorEv", "user creation applet; users are added in the launcher's settings", Result, h_acc_ShowCreator, void) { DM_APPLET("user creator"); return RES_OK; }   // PEANUTS: big stack (DM_APPLET logs; a game thread's small stack overflowed in AppendMii)
 // PEANUTS begin: the users' profile pictures (Settings › Users, dev.peanuts.users.UserImages): DM_USER_IMAGES=<folder> with <uid>.jpg, the 256 x 256 JPEG the console
 // keeps for each user. LoadProfileImage gives a game its bytes (the console's size limit is 128 KiB); a user without one fails as before
 #define USER_IMAGE_MAX (128u << 10)
