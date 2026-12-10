@@ -4,7 +4,7 @@ Update 1.6.9 (v524288; the update package holds the full RomFS), SDK 14.3.1. Aqu
 
 ## Status
 
-**Plays on Android with Turnip: the title, menus and World Tour races (Florida, Saint Augustine; Vermont, Sunset at the Lake, Autumn Roads and Downtown Jam) draw right; every cap from 20 to 120 holds its frame rate (table below).** Made on a Windows PC on 2026-12-02 from the survey (`dm/games/profile_guess.py`). Boot to the title in about 20 s, no crash at the old 2.7 s point (the online subsystem cut works), the game plays offline (the Epic Online Services platform is refused; no sign-in asked), 0 shaders missing. A new game starts at the game's End-User License Agreement. The system driver draws the same picture; it crashed in both of its races on 2026-12-02, and a later run raced about 5 min with no crash (see Open).
+**Plays on Android with Turnip: the title, menus and World Tour races (Florida, Saint Augustine; Vermont, Sunset at the Lake, Autumn Roads and Downtown Jam) draw right; every cap from 20 to 120 holds its frame rate (table below).** Made on a Windows PC on 2026-12-02 from the survey (`dm/games/profile_guess.py`). Boot to the title in about 20 s, no crash at the old 2.7 s point (the online subsystem cut works), the game plays offline (the Epic Online Services platform is refused; no sign-in asked), 0 shaders missing. A new game starts at the game's End-User License Agreement. With Turnip 27.0.0-R2, one launch raced 11 World Tour tracks in Florida, Vermont and California (about 45 min) with no crash. The system driver draws the same picture, but it crashes in races (see Open).
 
 Frame-rate caps on the Retroid Pocket Nova with Turnip T30, in a race (median of the 300-frame timing blocks / slowest frame; game speed is the HUD race clock against the wall clock). The race clock runs at about 0.96 of real time in every mode, as on Nintendo Switch hardware:
 
@@ -29,10 +29,12 @@ Retroid Pocket Nova (Qualcomm QCS8550, Adreno 740, 8 GB, Android 13):
 
 | Driver | Where | Frame rate | GPU p50 | PSS |
 |---|---|---|---|---|
-| Turnip T30 (PurpleVK 26.3.0-devel git-62ac221a33, driver version 0x6802063) | races, every cap (above); two 10-minute sessions | as above | 3.1-4.3 ms | peak 2.69 GB (10 min at 120), 2.73 GB (10.6 min at 60, cold pipeline cache), 2.56-2.62 GB (120 with Full screen and Fill) |
-| Qualcomm system (Driver Build 69e13475cb, driver version 0x802a4035) | title, first race (2026-12-02, crashed); title, menus and about 5 min of a 3-lap race on Vermont › Downtown Jam at 60 from an empty pipeline cache (2026-12-03, no crash) | 59.5-59.7 fps; 59.4-60.0 fps | 6.3-7.8 ms; 5.7-11.6 ms | 2.26 GB before the crash (VmHWM 1.73 GB), 1.83 GB at the title; 2.25-2.28 GB (VmHWM 1.72 GB) |
+| Turnip 27.0.0-R2 (Mesa 27.0.0-devel git-2648b2059f, driver version 0x6863063) | 2026-12-10, cap 60, panel at 60 Hz, empty pipeline cache: one launch, one World Tour race on each of 11 tracks (Florida 3, Vermont 4, California 4), about 44.5 min of racing, scripted play (throttle held, menus pressed by script) | 59.1 fps (launch average); frame time p50 16.67 ms, worst p95 window 23.2 ms; six frames of 2.1-3.0 s (inferred: track loads) | 5.6 ms | 2.67-2.78 GiB from the first race on, no climb (sampled every 3 min) |
+| Turnip 27.0.0-R2 | 2026-12-10, cap 60, warm pipeline cache: 5 races played by hand, 12 min | 58.3 fps (launch average); frame time p50 16.67 ms, worst p95 window 25.1 ms | 5.6 ms | not sampled |
+| Turnip T30 (PurpleVK 26.3.0-devel git-62ac221a33, driver version 0x6802063) | 2026-12-02 and 12-03: races at every cap (above) | as above | 3.1-4.3 ms | peak 2.56-2.73 GB |
+| Qualcomm system (Driver Build 69e13475cb, driver version 0x802a4035) | 2026-12-10, cap 60, panel at 60 Hz, empty pipeline cache, scripted play, two launches: Florida › New Horizons, crash after about 2 min of racing; Vermont › Autumn Roads, Sunset at the Lake and Downtown Jam, then a crash in Beach Cleanup after about 15.7 min of racing (see Open) | second launch: 58.9 fps (launch average); frame time p50 16.67 ms, worst p95 window 21.0 ms | 7.5-8.0 ms | second launch: 2.14-2.29 GiB in the races |
 
-<R17: the 30-minute soaks at 60 on Turnip 27.0.0-R2 and on the system driver (fresh cache, PSS every 3 min) replace the 2026-12-02 / 12-03 rows above>
+The 2026-12-10 runs are this profile on `dev` `394d83b2`. Its smoke route (`smoke.tsv`) with `peanuts/scripts/device_smoke.py` on Turnip 27.0.0-R2: PASS, runs ABBA, reached 2/2 → 2/2, 59.7 fps, p95 18.5 → 18.4 ms (panel at 120 Hz); again PASS with the panel at 60 Hz.
 
 ## Builds
 
@@ -42,11 +44,11 @@ Retroid Pocket Nova (Qualcomm QCS8550, Adreno 740, 8 GB, Android 13):
 
 ## Open
 
-- System driver: two of two races on Florida crashed on 2026-12-02 (host on `dev` `95eabf40`), after about 14 s and 95 s, on the render thread from `main+0x2779ab8` with the bad pointer `0x100000004` (`CRASH sig=11 addr=0x100000004 pc=main+0x2773948`). A 2026-12-03 run raced about 5 min on Vermont › Downtown Jam with no crash. Cause not found. <R17: Florida races on the system driver at the head: N runs, result, log>
-- Prepare on a phone from the game files: <R17: result of the phone Prepare>.
+- System driver: crashes in races; never seen with Turnip. On 2026-12-10 (empty pipeline cache) both launches crashed. On Florida › New Horizons, after about 2 min of racing: `CRASH sig=11 addr=0 pc=main+0x5120ce8` on `RHIThread`, with `main+0x2779aa8` in the backtrace. On Vermont › Beach Cleanup, after about 15.7 min of racing: `pc=0x8` on the app's main thread, in the performance overlay's text measuring. On 2026-12-02, two of two races on Florida crashed in the same caller (return address `main+0x2779ab8`, bad pointer `0x100000004`). A 2026-12-03 run raced about 5 min on Vermont › Downtown Jam with no crash. Cause not found.
+- Prepare on a phone from the game files: not run; every device run used a pack prepared on a PC.
 - 90 fps on a 120 Hz panel is uneven: frames alternate between one and two refreshes (about 66 % and 34 %).
 - After a live cap change from 30 back to 120, the panel stayed at 60 Hz (a host or launcher matter); a start at 120 gets 120 Hz.
-- Not looked at: World Tour regions after Florida and Vermont, Tournament and other modes; the main menu's Settings after a long stay; the caps other than 60, Fill and the GPU particles on the system driver; screen shapes other than 4:3.
+- Not looked at: World Tour regions after Florida, Vermont and California, Tournament and other modes; the main menu's Settings after a long stay; the caps other than 60, Fill and the GPU particles on the system driver; screen shapes other than 4:3.
 - Memory: `mem_reserve` and `mem_alias` are the survey's Unreal 4 guess; no heap run. PSS peaks are in Tested on.
 
 ## Files and shaders
