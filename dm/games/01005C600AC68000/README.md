@@ -10,24 +10,29 @@ A real play on Turnip 27.0.0-R2 with a fresh pipeline cache and the phone's own 
 
 On Qualcomm's own driver a shorter play from a save (about 8.5 minutes in the second battle after the map load) held the same 30 fps with the same zero error counts.
 
+These two plays ran on build 8252d18e, before the branch was rebased onto a newer `dev`. The profile files and the shader library are the same in that build and in the rebased build 6f3b30db. The rebased build ran the smoke route on both drivers (see Tested on).
+
 ## Tested on
 
 - Retroid Pocket Nova (QCS8550, Adreno 740, 8 GB; the log says 7.0 GiB RAM, Android 13 / SDK 33). Console mode: the default (Docked); the game draws 1280x720.
-- Turnip 27.0.0-R2 (Mesa 27.0.0-devel git-2648b2059f, driver ID 18), fresh pipeline cache, the 12 add-ons given to the game (`aoc: reporting 12 add-on contents`), the phone's own buttons and sticks (no `DM_CTL` press in the log). A new game through two battles played to the end, 43.9 minutes in the frame loop. Over the 39 minutes after the opening movie:
+- Turnip 27.0.0-R2 (Mesa 27.0.0-devel git-2648b2059f, driver ID 18), build 8252d18e (before the rebase), fresh pipeline cache, the 12 add-ons given to the game (`aoc: reporting 12 add-on contents`), the phone's own buttons and sticks (no `DM_CTL` press in the log). A new game through two battles played to the end, 43.9 minutes in the frame loop. Over the 39 minutes after the opening movie:
   - 29.9 fps median (the slowest 5 s window 28.3 fps);
   - frame time p50 33.4 ms, p95 36.3 ms (median of 300-frame windows); the slowest frame 173 ms, at a battle map load;
   - frame interval p99 median 38.1 ms; GPU busy p90 median 8.7 ms, at most 14.8 ms (up to 2,010 draws a frame);
   - 342 graphics pipelines, 0 failed;
   - memory footprint peak 1,397 MiB, late in the second battle;
   - no frame over 500 ms after the boot (one 1,063 ms frame at frame 25, the boot load).
-- Same phone, Qualcomm's own driver (Adreno Vulkan driver build 69e13475cb, compiler E031.41.03.47, 676.53, driver ID 8), fresh pipeline cache, the 12 add-ons, the phone's own pad. The game started on a save made on Turnip and played the second battle for about 8.5 minutes after the map load:
+- Same phone, Qualcomm's own driver (Adreno Vulkan driver build 69e13475cb, compiler E031.41.03.47, 676.53, driver ID 8), build 8252d18e (before the rebase), fresh pipeline cache, the 12 add-ons, the phone's own pad. The game started on a save made on Turnip and played the second battle for about 8.5 minutes after the map load:
   - 29.9 fps median (the slowest 5 s window 28.4 fps);
   - frame time p50 33.4 ms, p95 36.0 ms; the slowest frame 158 ms, at the map load;
   - GPU busy p90 median 9.8 ms, at most 15.2 ms;
   - 159 graphics pipelines, 0 failed;
   - memory footprint peak 1,121 MiB.
 - Boot to the first player control in the first battle's tutorial, presses through `DM_CTL`, no add-ons, fresh pipeline cache: Turnip 737 s (29.9 fps median, frame interval p99 median 38.4 ms, slowest frame 132.8 ms, 205 graphics pipelines, 0 failed, footprint peak 1,324 MiB); Qualcomm 528 s (29.9 fps median, p99 median 38.7 ms, slowest frame 133.5 ms, 123 pipelines, 0 failed, footprint peak 1,070 MiB).
-- `device_smoke.py` on this build with the same APK as baseline and candidate (Turnip 27.0.0-R2, runs A and B, 400 s each, no add-ons): PASS; frame 12,005 / 12,004 at 400 s, 29.9 fps, frame time p50/p95 33.4/36.1 ms and 33.4/35.8 ms; 0 shaders not in the library.
+- Smoke route (`smoke.tsv`) on the rebased build 6f3b30db, the 12 add-ons, a new save (an empty save folder, `android_save new`):
+  - Turnip 27.0.0-R2: `device_smoke.py` with the same APK as baseline and candidate, runs A (cold cache) and B (warm), 400 s each: PASS; frame 11,997 / 11,994, 29.9 fps, frame time p50/p95 33.4/36.0 ms and 33.4/36.2 ms, footprint peak 1,301 / 1,284 MiB; 0 shaders not in the library.
+  - Qualcomm 676.53: the same route (the same empty save folder and the same presses), started by hand with "Play anyway", cold cache. `device_smoke.py` cannot start this run: the app shows a "Turnip recommended" sheet for the system driver, and the control door's `play` stops there. Frame 11,653 at 395 s, 30.0 fps, frame time p50/p95 33.4/35.8 ms, footprint peak 1,050 MiB; 0 shaders not in the library.
+  - Both drivers: 12 of 12 add-ons mounted, 0 `[RED]` lines, no crash, no device lost.
 
 ## Builds
 
@@ -58,7 +63,7 @@ At 30 fps (Turnip, 39 minutes past the opening movie): frame time median 33.4 ms
 
 ## Open
 
-- Known issue: with the 12 add-ons, 1 boot of 8 stopped on the first "Now Loading" screen (Qualcomm's own driver, cold cache). The game mounted 10 of the 12 add-ons and then did nothing more. Stop the game and start it again: the next boots were normal. The other 3 boots on that driver and all 4 on Turnip were normal. The cause is not known.
+- Known issue: with the 12 add-ons, 1 boot of 11 stopped on the first "Now Loading" screen (Qualcomm's own driver, cold cache, build 8252d18e). The game mounted 10 of the 12 add-ons and then did nothing more. Stop the game and start it again: the next boots were normal. The other 4 boots on that driver and all 6 on Turnip were normal. The cause is not known.
 - Handheld mode: not played. Only the default Console mode (Docked) ran.
 - The add-ons: the game reports and mounts all 12; an add-on item in the game's menus was not opened.
 - Game speed: judged by feel, not timed.
