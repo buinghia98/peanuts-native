@@ -6,14 +6,28 @@ Base game 1.0.0 (v0), SDK 4.5.0. Sega's Fenrir engine on NVN, with CRIWARE (CPK 
 
 1.0.0 boots on a Retroid Pocket Nova with Turnip 27.0.0-R2 and with Qualcomm's own driver (676.53) through the intro movie, the title, New Game, the opening movie and the briefing to the first player control in the first battle's tutorial (Action Mode), at the game's own 30 fps. From boot to that point the log has 0 "not in the shader library" lines and the host dumped no new shader (`DM_NVN_SHDUMP`), on both drivers. No crash, no `[RED]` line, no device lost.
 
-TIER B (to fill from the user's run): what was played past the first scene, how long, both drivers.
+A real play on Turnip 27.0.0-R2 with a fresh pipeline cache and the phone's own pad: a new game (Normal) through the opening, the prologue battle and a second battle, both played to the end and won. 44 minutes in the frame loop, about 21 to 28 minutes of them in 3D battle scenes. 0 "not in the shader library" lines, no crash, no `[RED]` line, no device lost.
+
+On Qualcomm's own driver a shorter play from a save (about 8.5 minutes in the second battle after the map load) held the same 30 fps with the same zero error counts.
 
 ## Tested on
 
-- Retroid Pocket Nova (QCS8550, Adreno 740, 8 GB; the log says 7.0 GiB RAM, Android 13 / SDK 33), Turnip 27.0.0-R2 (Mesa 27.0.0-devel git-2648b2059f, driver ID 18), fresh pipeline cache: boot to the first player control in the first battle's tutorial, 737 s. 29.9 fps median over 147 five-second windows (the slowest 23.4 fps, the first 5 s of the boot); frame interval p99 median 38.4 ms, slowest frame 132.8 ms; GPU busy p90 at most 12.1 ms; 205 graphics pipelines, 0 failed; memory footprint peak 1,324 MiB.
-- Same phone, Qualcomm's own driver (Adreno Vulkan driver build 69e13475cb, compiler E031.41.03.47, 676.53, driver ID 8), fresh pipeline cache: the same route, 528 s. 29.9 fps median over 105 windows (slowest 23.4 fps, boot); frame interval p99 median 38.7 ms, slowest frame 133.5 ms; GPU busy p90 at most 14.9 ms; 123 graphics pipelines, 0 failed; memory footprint peak 1,070 MiB.
-- `device_smoke.py` with the same APK as baseline and candidate (Turnip 27.0.0-R2, warm-up and runs A and B, 400 s each): PASS; frame 11,986 / 12,004 at 400 s, 29.9 fps, frame time p50/p95 33.4/36.3 ms and 33.3/35.9 ms; 0 shaders not in the library.
-- TIER B (to fill from the user's run): Turnip 27.0.0-R2 fresh cache, minutes of play past the first scene, what was played (battles), median and slowest frame time and game speed at 30 fps, memory peak; the same for Qualcomm's own driver; physical pad; handheld / docked.
+- Retroid Pocket Nova (QCS8550, Adreno 740, 8 GB; the log says 7.0 GiB RAM, Android 13 / SDK 33). Console mode: the default (Docked); the game draws 1280x720.
+- Turnip 27.0.0-R2 (Mesa 27.0.0-devel git-2648b2059f, driver ID 18), fresh pipeline cache, the 12 add-ons given to the game (`aoc: reporting 12 add-on contents`), the phone's own buttons and sticks (no `DM_CTL` press in the log). A new game through two battles played to the end, 43.9 minutes in the frame loop. Over the 39 minutes after the opening movie:
+  - 29.9 fps median (the slowest 5 s window 28.3 fps);
+  - frame time p50 33.4 ms, p95 36.3 ms (median of 300-frame windows); the slowest frame 173 ms, at a battle map load;
+  - frame interval p99 median 38.1 ms; GPU busy p90 median 8.7 ms, at most 14.8 ms (up to 2,010 draws a frame);
+  - 342 graphics pipelines, 0 failed;
+  - memory footprint peak 1,397 MiB, late in the second battle;
+  - no frame over 500 ms after the boot (one 1,063 ms frame at frame 25, the boot load).
+- Same phone, Qualcomm's own driver (Adreno Vulkan driver build 69e13475cb, compiler E031.41.03.47, 676.53, driver ID 8), fresh pipeline cache, the 12 add-ons, the phone's own pad. The game started on a save made on Turnip and played the second battle for about 8.5 minutes after the map load:
+  - 29.9 fps median (the slowest 5 s window 28.4 fps);
+  - frame time p50 33.4 ms, p95 36.0 ms; the slowest frame 158 ms, at the map load;
+  - GPU busy p90 median 9.8 ms, at most 15.2 ms;
+  - 159 graphics pipelines, 0 failed;
+  - memory footprint peak 1,121 MiB.
+- Boot to the first player control in the first battle's tutorial, presses through `DM_CTL`, no add-ons, fresh pipeline cache: Turnip 737 s (29.9 fps median, frame interval p99 median 38.4 ms, slowest frame 132.8 ms, 205 graphics pipelines, 0 failed, footprint peak 1,324 MiB); Qualcomm 528 s (29.9 fps median, p99 median 38.7 ms, slowest frame 133.5 ms, 123 pipelines, 0 failed, footprint peak 1,070 MiB).
+- `device_smoke.py` on this build with the same APK as baseline and candidate (Turnip 27.0.0-R2, runs A and B, 400 s each, no add-ons): PASS; frame 12,005 / 12,004 at 400 s, 29.9 fps, frame time p50/p95 33.4/36.1 ms and 33.4/35.8 ms; 0 shaders not in the library.
 
 ## Builds
 
@@ -26,13 +40,13 @@ TIER B (to fill from the user's run): what was played past the first scene, how 
 | Setting | Where | Why |
 |---|---|---|
 | `address_space 39` | `game.tsv` | The NPDM declares a 39-bit address space (flags byte 0x07). |
-| `mem_reserve`, `mem_alias` | `game.tsv` | The survey's values (`dm/games/profile_guess.py`), not sized from a device run yet. |
+| `mem_reserve`, `mem_alias` | `game.tsv` | The survey's values (`dm/games/profile_guess.py`). The runs above used them with no memory fault; they are not sized from a measurement. |
 
 ## Frame rate
 
 Game owned: the game sets its present interval to 2 itself (log: `the game sets present interval 1 → 2 (from main+0x64c2f8)`) and presents at 30 fps on both drivers. The profile has no frame-rate row. The host's 60 fps present cap is not applied: `present cap 60 fps not applied: this main has neither a frame step nor an engine frame limit the host writes that fixes the rate, so the game's own present interval stays`.
 
-TIER B (to fill from the user's run): median and slowest frame time and game speed at 30 fps (camera-turn method), per driver.
+At 30 fps (Turnip, 39 minutes past the opening movie): frame time median 33.4 ms, p95 36.3 ms, slowest 173 ms (a map load). Qualcomm: median 33.4 ms, p95 36.0 ms, slowest 158 ms (a map load). Game speed: the log shows 30.0 game frames a second; the player judged camera turns, movement and cutscenes as normal speed on both drivers (by feel, not timed).
 
 ## Files and shaders
 
@@ -44,10 +58,11 @@ TIER B (to fill from the user's run): median and slowest frame time and game spe
 
 ## Open
 
-- Battles played to the end, 10 minutes or more of play past the first scene, and the memory peak of that play: from the user's run (TIER B above). Only boot to the first tutorial's player control is checked.
-- Physical pad: the runs above pressed buttons through `DM_CTL`; the phone's own buttons and sticks are not checked yet.
-- Handheld and docked mode: not checked.
-- The 12 add-ons (DLC): not given to the game in any run.
+- Known issue: with the 12 add-ons, 1 boot of 8 stopped on the first "Now Loading" screen (Qualcomm's own driver, cold cache). The game mounted 10 of the 12 add-ons and then did nothing more. Stop the game and start it again: the next boots were normal. The other 3 boots on that driver and all 4 on Turnip were normal. The cause is not known.
+- Handheld mode: not played. Only the default Console mode (Docked) ran.
+- The add-ons: the game reports and mounts all 12; an add-on item in the game's menus was not opened.
+- Game speed: judged by feel, not timed.
+- Qualcomm's own driver: about 8.5 minutes of play, less than the Turnip run.
 - 60 fps: not offered (a later change).
-- Memory keys under `# guess`: the footprint peak above (1,324 MiB) is from boot to the first tutorial only.
-- The neighbour pairs in `main`: inferred from the order the game first used its shaders. From boot to the first tutorial no shader was missing; later scenes are not checked.
+- Memory keys under `# guess`: the runs above did not measure them.
+- The neighbour pairs in `main`: inferred from the order the game first used its shaders. In 44 minutes of play no shader was missing; later chapters are not checked.
