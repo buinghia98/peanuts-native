@@ -21,6 +21,10 @@ mem_alias	0x400000000
 mem_stack	0x10000000
 app_pool	0xCD500000
 sys_resource	0x1000000
+# PEANUTS: default-gate epoch 3, all four gates at their new defaults (texture cache): DM_VK_IMG_DECL_REMAKE (epoch 1), DM_VK_IMG_DEAD and
+# DM_VK_TEX_LINGER_FRESH (epoch 2), DM_VK_IMG_GPU_ONCE (epoch 3). Checked on Turnip 27.0.0-R2 (Retroid Pocket Nova, 2026-12-13): no [gate] line;
+# no image here for DECL_REMAKE (no declared-format shader image), IMG_DEAD (none dead) or GPU_ONCE (no memory pressure) to act on in these runs.
+baseline	3
 
 shader_groups	/asset/=asset
 shader_note	Ys X: Nordics shaders
